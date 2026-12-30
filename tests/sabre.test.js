@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GESTES } from "../js/gestes.js";
-import { melanger, squelette } from "../js/figure.js";
+import { melanger, poignet, squelette } from "../js/figure.js";
 
 const plus = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sca = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const loin = (a, b) => Math.hypot(...plus(a, b, -1));
@@ -46,6 +46,40 @@ test("le tranchant mène les coupes, jamais le dos de la lame", () => {
       // Une coupe est un geste rapide qui arrive tranchant en avant ; les autres arment, bloquent ou piquent.
       if (mene.length > 3 && mene.at(-1) > .6 && Math.min(...mene) < .2) pb.push(`${id}, pose ${i} : ${Math.min(...mene).toFixed(2)}`);
     }
+  }
+  assert.deepEqual(pb, []);
+});
+
+/** Chaque passage d'une pose à la suivante, pour chaque personnage qui a le sabre hors du fourreau. */
+function* passages() {
+  for (const [id, g] of Object.entries(GESTES)) for (const v of g.versions) {
+    const poses = v.etapes.flatMap((e) => e.poses);
+    for (const l of [poses, poses.map((p) => p.autre)]) for (let i = 0; i + 1 < l.length; i++)
+      if (l[i]?.lame && l[i + 1]?.lame && !l[i].lame.dedans && !l[i + 1].lame.dedans) yield [`${id}, pose ${i}`, l[i], l[i + 1]];
+  }
+}
+
+test("le poignet n'est jamais cassé", () => {
+  const pb = [];
+  for (const [nom, a, b] of passages()) for (const c of ["d", "g"]) {
+    if (a.inverse || b.inverse) continue; // rengainé en prise inversée : la poignée tourne dans les doigts
+    for (let k = 0; k <= 8; k++) {
+      const p = melanger(a, b, k / 8);
+      if (p.prise[c][0] < .95 || p.prise[c][1] < 0) continue;
+      const [pli, incl] = poignet(squelette(p), c, a.inverse && c === "d");
+      if (Math.abs(pli) > 66 || incl < -55 || incl > 125) { pb.push(`${nom}, main ${c} : pli ${pli.toFixed(0)}, inclinaison ${incl.toFixed(0)}`); break; }
+    }
+  }
+  assert.deepEqual(pb, []);
+});
+
+test("les coupes partent du bras, pas du poignet", () => {
+  const pb = [], angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, sca(a, b) / Math.hypot(...a) / Math.hypot(...b)))) * 180 / Math.PI;
+  for (const [nom, a, b] of passages()) {
+    if (!b.vite) continue;
+    const s = squelette(a), t = squelette(b), tour = angle(s.lame.dir, t.lame.dir);
+    const bras = angle(plus(s.d.main, s.d.epaule, -1), plus(t.d.main, t.d.epaule, -1)), avant = angle(plus(s.d.main, s.d.coude, -1), plus(t.d.main, t.d.coude, -1));
+    if (tour > 40 && Math.max(bras, avant) < tour * .3) pb.push(`${nom} : le sabre tourne de ${tour.toFixed(0)}°, le bras de ${Math.max(bras, avant).toFixed(0)}°`);
   }
   assert.deepEqual(pb, []);
 });

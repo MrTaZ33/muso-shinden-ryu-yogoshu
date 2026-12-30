@@ -1,6 +1,6 @@
 // Gestes au sabre : phases du kata, coupes, gardes, déplacements, techniques à deux, temps.
 // Étapes non relues par le professeur : les fiches restent « À vérifier ».
-import { cible, melanger, squelette } from "./figure.js";
+import { accorder, cible, melanger, poignet, squelette } from "./figure.js";
 import { debout, K } from "./poses.js";
 
 export const e = (texte, ...poses) => ({ texte, poses });
@@ -64,11 +64,24 @@ function detour(a, b) {
   const essais = [...DETOURS.map((d) => [point(d, .5)]), ...DETOURS.flatMap((d) => DETOURS.filter((f) => f !== d).map((f) => [point(d, .35), point(f, .7)]))];
   return essais.map((l) => [long([a, ...l, b]), l]).sort((p, q) => p[0] - q[0]).find(([, l]) => { const s = [a, ...l, b]; return s.slice(1).every((p, i) => passe(s[i], p)); })?.[1] ?? [];
 }
+/** Coupe en dégainant : c'est le bras entier qui balaie depuis l'épaule, de la gauche vers la droite, et la lame suit. Le poignet ne fait que finir. */
+function balayer(a, b) {
+  const seul = (p) => squelette({ ...p, cap: 0, x: 0, z: 0 }).d.epaule, bras = (p) => somme(cible(p, "d"), seul(p), -1);
+  const polaire = ([x, y, z]) => [Math.atan2(z, x), Math.atan2(y, Math.hypot(x, z)), Math.hypot(x, y, z)];
+  const [, ha, ra] = polaire(bras(a)), [tb, hb, rb] = polaire(bras(b)), gauche = uni([.45, -.05, -.9]), fin = uni(b.lame.axe);
+  const depart = Math.min(tb - .35, Math.max(-.68, tb - .75 * Math.acos(sca(gauche, fin))));
+  return [[.35, 0, gauche], [.68, .5, uni(somme(gauche, fin))]].map(([k, part, axe]) => {
+    const m = melanger(a, b, k), t = depart + (tb - depart) * part, h = ha + (hb - ha) * (.35 + .5 * part), r = Math.max(ra, rb) - 1;
+    const main = somme(seul(m), [Math.cos(t) * Math.cos(h) * r, Math.sin(h) * r, Math.sin(t) * Math.cos(h) * r]);
+    return etapeSabre(a, b, k, somme(main, axe, 12), axe);
+  });
+}
 /** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau ou en revenant vers l'épaule gauche (la pointe part vers l'arrière comme un estoc), sinon par le haut. */
 function chemin(a, b) {
   if (!a?.lame || !b?.lame) return [];
   let l = [a, b];
-  if (sca(a.lame.axe, b.lame.axe) <= (a.lame.dedans && b.vite ? -.3 : -.6) && !b.lame.dedans) {
+  if (a.lame.dedans && b.vite && !b.lame.dedans && !b.prise.g[0] && sca(uni(a.lame.axe), uni(b.lame.axe)) < .1) l = [a, ...balayer(a, b), b];
+  else   if (sca(a.lame.axe, b.lame.axe) <= (a.lame.dedans && b.vite ? -.3 : -.6) && !b.lame.dedans) {
     const m = melanger(a, b, .5), haut = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1];
     const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 || (b.vite && Math.abs(a.lame.axe[1]) + Math.abs(b.lame.axe[1]) < .2) ? [.98, .1, -.17] : [.1, .995, 0]) : b.lame.axe[0] < -.6 ? [.3, .06, -.95] : [.35, .75, -.56], g = somme(m.lame.garde, [6, haut ? 24 : 8, 0]);
     if (a.lame.dedans) tendre(m, b, g, axe);
@@ -76,11 +89,23 @@ function chemin(a, b) {
   }
   return trancher(a, l.slice(1).flatMap((p, i) => [...detour(l[i], p), p]).slice(0, -1), b);
 }
+/** Hors d'une coupe, la lame roule dans les mains autant qu'il le faut pour que les poignets restent droits. */
+function rouler(p) {
+  const axe = uni(p.lame.axe), t = uni(somme(p.lame.tranchant, axe, -sca(p.lame.tranchant, axe))), n = [axe[1] * t[2] - axe[2] * t[1], axe[2] * t[0] - axe[0] * t[2], axe[0] * t[1] - axe[1] * t[0]];
+  const gene = (q) => { const s = squelette(q); return ["d", "g"].reduce((g, c) => { if (q.prise[c][0] < .95 || q.prise[c][1] < 0) return g; const [pli, incl] = poignet(s, c, q.inverse && c === "d"); return g + Math.max(0, Math.abs(pli) - 40, incl - 105, -35 - incl); }, 0); };
+  if (!gene(accorder(p))) return p;
+  let mieux = Infinity, choix = p;
+  for (let a = -120; a <= 120; a += 20) {
+    const r = a * Math.PI / 180, q = { ...p, lame: { ...p.lame, tranchant: t.map((v, i) => v * Math.cos(r) + n[i] * Math.sin(r)) } }, g = gene(accorder(q)) + Math.abs(a) / 8;
+    if (g < mieux) { mieux = g; choix = q; }
+  }
+  return choix;
+}
 /** Dans une coupe, c'est le tranchant qui mène, jamais le dos : les poses de passage tournent la lame dans le sens du mouvement. */
 function trancher(a, l, b) {
   const pointe = (p) => somme(p.lame.garde, uni(p.lame.axe), 110), vers = (p, q, axe) => { const d = somme(pointe(q), pointe(p), -1); return somme(d, axe, -sca(d, axe)); };
   const fin = uni(b.lame.axe), arrivee = vers(l.at(-1) ?? a, b, fin);
-  if (!b.vite || b.lame.dedans || sca(uni(arrivee), uni(b.lame.tranchant)) < .3) return l; // on arme, on ne coupe pas
+  if (!b.vite || b.lame.dedans || sca(uni(arrivee), uni(b.lame.tranchant)) < .3) return l.map(rouler); // on arme, on ne coupe pas
   return l.map((p, i) => { const d = vers(p, l[i + 1] ?? b, uni(p.lame.axe)); return Math.hypot(...d) < 20 ? p : { ...p, lame: { ...p.lame, tranchant: uni(d) } }; });
 }
 /** Les deux personnages avancent ensemble : si un seul fait un détour, l'autre suit son trajet normal. */
@@ -93,7 +118,7 @@ function lisser(etapes) {
     const c = complete(l, a, b, n), c2 = b.autre ? complete(l2, a.autre, b.autre, n) : null;
     return [...c.map((p, i) => ({ ...p, vite: b.vite || n > 1, ...(c2 ? { autre: c2[i] } : {}) })), b];
   };
-  return etapes.map((x) => ({ ...x, poses: x.poses.flatMap((p) => { const l = avant ? entre(avant, p) : [p]; avant = p; return l; }) }));
+  return etapes.map((x) => ({ ...x, poses: x.poses.flatMap((p) => { const l = avant ? entre(avant, p) : [p]; avant = p; return l.map((q) => ({ ...accorder(q), ...(q.autre ? { autre: accorder(q.autre) } : {}) })); }) }));
 }
 /** Trajets calculés à l'ouverture de la fiche, pas au chargement du site. */
 export const geste = (nom, cle, etapes, zoom) => { let l; return { cle, zoom, versions: [{ nom, get etapes() { return (l ??= lisser(etapes)); } }] }; };
@@ -120,7 +145,7 @@ const cap = (c) => ({ cap: c });
 const versLe = (c, j) => [K(j, "jodan", cap(c)), K(j, "milieu", { cap: c, ...v }), K(j, "coupe", { cap: c, ...v })];
 
 /* --- Gardes : on part de la garde moyenne --- */
-const garde = (l, texte, j = "D", o = {}) => geste("Prendre la garde", K(j, l, o), [e("En garde moyenne.", K("D", "chudan")), e(texte, K(j, l, o))]);
+const garde = (l, texte, j = "D", o = {}, ...passage) => geste("Prendre la garde", K(j, l, o), [e("En garde moyenne.", K("D", "chudan")), e(texte, ...passage, K(j, l, o))]);
 
 /* --- À deux : A à gauche, B en face --- */
 const A = -145, B = 145;
@@ -189,7 +214,7 @@ export const SABRE = {
   ], 1.05),
   ryotenuki: geste("À deux mains", K("D", "coupe"), [
     e("Les deux mains sont au sabre.", K("debout", "saisie")),
-    e("La main droite dégaine vers le haut.", K("G", "tire"), K("G", "nukiHaut")),
+    e("La main droite dégaine vers le haut.", K("G", "tire"), K("G", "nukiHaut", v)),
     e("La main gauche rejoint la poignée au-dessus de la tête.", K("G", "jodan")),
     e("La coupe se fait à deux mains.", K("D", "milieu", { x: 40, ...v }), K("D", "coupe", { x: 40, ...v })),
   ], 1.05),
@@ -236,7 +261,7 @@ export const SABRE = {
   gedannokamae: garde("gedan", "La pointe s’abaisse sous le niveau des genoux, les mains restent devant le ventre."),
   hassonokamae: garde("hasso", "Le pied gauche passe devant. Le sabre se dresse à la verticale, la garde près de la joue droite.", "G"),
   seigan: garde("seigan", "La pointe monte et vise les yeux de l’adversaire."),
-  wakinokamae: garde("waki", "Le pied droit recule. Le sabre passe à la hanche droite, pointe en arrière : l’adversaire ne voit plus sa longueur.", "G"),
+  wakinokamae: garde("waki", "Le pied droit recule. Le sabre passe à la hanche droite, pointe en arrière : l’adversaire ne voit plus sa longueur.", "G", {}, K("debout", "hodoku", { fil: [.5, .5, .6] })),
   hodoku: garde("hodoku", "La pointe s’abaisse sur le côté droit, les bras se détendent, sans perdre l’attention."),
   mugamae: geste("Lâcher la garde", K("debout", "hodoku"), [e("En garde moyenne.", K("D", "chudan")), e("La pointe descend, les pieds se rapprochent.", K("debout", "hodoku")), e("Plus rien ne se voit de l’extérieur, mais tout reste possible.", K("debout", "hodoku"))]),
   sageto: geste("Main gauche", pendu, [

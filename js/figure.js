@@ -21,6 +21,31 @@ function articulation(a, b, l1, l2, vers) {
   return { pli: plus(plus(a, axe, le_long), cote, Math.sqrt(Math.max(0, l1 * l1 - le_long * le_long))), bout: plus(a, axe, d) };
 }
 
+/** Poignet d'une main qui tient le sabre, en degrés : [pli, inclinaison]. Pli : main cassée vers l'avant ou l'arrière. Inclinaison : 0 quand la lame prolonge l'avant-bras, 90 quand elle lui est perpendiculaire. */
+export function poignet(s, c, inverse = false) {
+  const f = unite(moins(s[c].main, s[c].coude)), d = inverse ? s.lame.dir.map((v) => -v) : s.lame.dir, t = s.lame.tranchant, deg = (r) => r / RAD;
+  return [deg(Math.asin(Math.max(-1, Math.min(1, scalaire(f, vectoriel(d, t)))))), deg(Math.atan2(scalaire(f, t), scalaire(f, d)))];
+}
+/** Coudes orientés pour que l'avant-bras suive la lame : le poignet reste droit, sans écarter les coudes plus que nécessaire. */
+export function accorder(p) {
+  if (!p.lame || !p.prise) return p;
+  const base = p.coudes ?? [-1, -.5, .6], bras = {}, droit = { ...p, cap: 0, x: 0, z: 0 };
+  for (const [c, signe] of [["g", -1], ["d", 1]]) {
+    if (p.prise[c][0] < .5 || p.prise[c][1] < 0) continue;
+    const s = squelette({ ...droit, bras: undefined }), axe = unite(moins(s[c].main, s[c].epaule)), b = [base[0], base[1], base[2] * signe];
+    const bas = unite(plus(b, axe, -scalaire(b, axe))), cote = vectoriel(axe, bas);
+    let mieux = Infinity;
+    for (let a = -90; a <= 90; a += 10) {
+      const vers = plus(bas.map((v) => v * Math.cos(a * RAD)), cote, Math.sin(a * RAD));
+      const [pli, incl] = poignet(squelette({ ...droit, bras: { [c]: vers } }), c, p.inverse && c === "d");
+      const cout = (Math.max(0, Math.abs(pli) - 20) / 10) ** 2 + (Math.max(0, incl - 95, -15 - incl) / 10) ** 2 + (a / 35) ** 2;
+      if (cout < mieux) { mieux = cout; bras[c] = vers; }
+    }
+  }
+  for (const [c, signe] of [["g", -1], ["d", 1]]) bras[c] ??= [base[0], base[1], base[2] * signe];
+  return { ...p, bras };
+}
+
 /** Main tenue par la lame : elle suit la poignée pendant tout le mouvement. `prise` : [force, distance à la garde]. */
 export function cible(p, c) {
   const [force, d] = p.prise?.[c] ?? [0, 0];
@@ -60,7 +85,7 @@ function articuler(p) {
     const jambe = articulation(h, [cx, Math.max(cy, 25 * Math.sin(j.pied * RAD) + 6), cz], CUISSE, TIBIA, j.vers ?? [1, -.15, signe * p.ouverture]);
     const cheville = jambe.bout, a = j.pied * RAD, o = j.orteils * RAD, rentre = [0, 0, -signe * 5];
     const plante = plus(plus(cheville, [Math.cos(a), -Math.sin(a), 0], 25), rentre);
-    const epaule = local(0, TRONC - 6, signe * 23), bras = articulation(epaule, cible(p, c), BRAS, AVANT_BRAS, coudes(signe));
+    const epaule = local(0, TRONC - 6, signe * 23), bras = articulation(epaule, cible(p, c), BRAS, AVANT_BRAS, p.bras?.[c] ?? coudes(signe));
     s[c] = { hanche: h, genou: jambe.pli, cheville, talon: plus(cheville, [Math.cos(a) * -7 - Math.sin(a) * 3, Math.sin(a) * 7 - 3 * Math.abs(Math.cos(a)), 0]), plante, orteils: plus(plante, [Math.cos(o), -Math.sin(o), 0], 11), epaule, coude: bras.pli, main: bras.bout, pan: j.pan ?? 0 };
   }
   for (const objet of ["sabre", "lame"]) if (p[objet]) {

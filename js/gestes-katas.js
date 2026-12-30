@@ -280,7 +280,7 @@ export const KATAS = {
   sodesurigaeshi: moment(K("D", "cote", { g: [50, 64, -66] }), [
     e("L’adversaire est caché derrière la foule. La lame sort.", K("debout", "saisie", { x: -50 }), K("G", "tire", { x: -30 })),
     e("Les bras se croisent devant la poitrine, la lame le long du corps.", K("G", "epaule", { x: -20, g: [44, 62, 14] })),
-    e("Les coudes s’ouvrent en avançant : on écarte les gens avec les manches.", K("D", "cote", { x: 14, g: [50, 64, -66] })),
+    e("Les coudes s’ouvrent en avançant : on écarte les gens avec les manches.", K("G", "yokoG", { x: -8, g: [50, 62, -24] }), K("D", "cote", { x: 14, g: [50, 64, -66] })),
     finir("D", { x: 44 }),
   ], .95),
   monnyu: moment(K("D", "estoc"), [
@@ -292,7 +292,7 @@ export const KATAS = {
   ], 1.0),
   kabezoe: moment(K("pointes", "jodan"), [
     e("Les murs sont tout proches : pieds joints.", K("debout", "saisie")),
-    e("On monte sur la pointe des pieds, la lame sort droit vers le haut.", K("pointes", "tire", { biki: false }), K("pointes", "nukiHaut")),
+    e("On monte sur la pointe des pieds, la lame sort droit vers le haut.", K("pointes", "tire", { biki: false }), K("pointes", "nukiHaut", v)),
     e("La coupe descend tout près du corps, sans jamais s’écarter.", K("pointes", "jodan"), K("pointes", "milieu", v), K("pointes", "gedan", v)),
     e("Les talons se reposent.", K("debout", "gedan")),
   ]),
