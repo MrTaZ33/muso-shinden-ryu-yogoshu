@@ -155,20 +155,29 @@ function ligne(t) {
 }
 
 /* --- Routage --- */
-let premier = true;
+let premier = true, surListe = false, hauteur = 0, ouvert = null; // hauteur de la liste et mot ouvert, pour y revenir au même endroit
+history.scrollRestoration = "manual"; // sinon le navigateur défile avant que la liste soit réaffichée
+addEventListener("pagehide", () => { history.scrollRestoration = "auto"; }); // au rechargement, c'est lui qui s'en charge
+addEventListener("pageshow", () => { history.scrollRestoration = "manual"; });
 function afficher() {
   synthese?.cancel();
   const [, page, id] = location.hash.split("/");
+  if (surListe) { hauteur = scrollY; ouvert = page === "mot" ? id : null; }
   const terme = page === "mot" && TERMES.find((t) => t.page === id);
   let titre;
   if (terme) { (terme.definition ? fiche : voisin)(terme); titre = terme.romaji; }
   else if (page === "memoire") titre = memoire();
   else titre = glossaire();
+  surListe = !terme && page !== "memoire";
   document.title = `${titre} – ${NOM}`;
   const actif = page === "memoire" ? "#/memoire" : "#/";
   for (const a of document.querySelectorAll(".nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === actif);
   document.querySelector(".nav [aria-current]").setAttribute("aria-current", "page");
-  if (!premier) { scrollTo(0, 0); vue.querySelector("h1").focus({ preventScroll: true }); }
+  if (!premier) {
+    scrollTo(0, surListe ? hauteur : 0);
+    const lien = surListe && ouvert && vue.querySelector(`.liste a[href="#/mot/${CSS.escape(ouvert)}"]`);
+    (lien || vue.querySelector("h1")).focus({ preventScroll: true });
+  }
   premier = false;
 }
 addEventListener("hashchange", afficher);
