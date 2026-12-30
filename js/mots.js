@@ -650,11 +650,11 @@ export const MOTS = [
     voisins: [
       { romaji: "Satô", kanji: "左刀", kana: "さとう", dire: "sa-tô", sens: "Sabre à gauche, deuxième kata",
         morceaux: [["左", "gauche"], ["刀", "sabre"]],
-        definition: "Deuxième kata du premier niveau. On est assis de profil, on se tourne vers l’adversaire et c’est le pied gauche qui avance.",
+        definition: "Deuxième kata du premier niveau. L’adversaire est assis à gauche : on se tourne vers lui et c’est le pied gauche qui avance.",
         dessin: "Un sabre rouge dressé dans la moitié gauche ; l’autre moitié reste vide." },
       { romaji: "Utô", kanji: "右刀", kana: "うとう", dire: "ou-tô", sens: "Sabre à droite, troisième kata",
         morceaux: [["右", "droite"], ["刀", "sabre"]],
-        definition: "Troisième kata du premier niveau, le pendant de satô : on se tourne de l’autre côté et le pied droit avance.",
+        definition: "Troisième kata du premier niveau, le pendant de satô : l’adversaire est à droite, on se tourne vers lui et le pied droit avance.",
         dessin: "Un sabre rouge dressé dans la moitié droite ; l’autre moitié reste vide." },
     ],
     verifie: false,

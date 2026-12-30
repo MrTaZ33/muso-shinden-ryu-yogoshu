@@ -28,8 +28,8 @@ const riposte = (o) => K("G", "nukiBas", o);
 export const KATAS = {
   /* Shoden */
   shohatto: moment(K("GG", "nuki"), [e("En seiza, face à l’adversaire.", K("seiza", "fourreau")), e(mains, K("seiza", "saisie")), ...horizontale, finir()]),
-  sato: tourne(-90, "GD", "En seiza, l’adversaire est sur la droite.", "On se tourne vers la droite, la lame commence à sortir."),
-  uto: tourne(90, "GG", "En seiza, l’adversaire est sur la gauche.", "On se tourne vers la gauche, la lame commence à sortir."),
+  sato: tourne(90, "GD", "En seiza, l’adversaire est sur la gauche.", "On se tourne vers la gauche, la lame commence à sortir."),
+  uto: tourne(-90, "GG", "En seiza, l’adversaire est sur la droite.", "On se tourne vers la droite, la lame commence à sortir."),
   atarito: tourne(180, "GD", "En seiza, l’adversaire est derrière.", "On fait demi-tour par la gauche, la lame commence à sortir."),
   "inyo-shintai": moment(K("G", "coupe"), inyo(e("L’adversaire attaque encore : on recule, et la lame ressort pour protéger la jambe.", K("G", "saisie", { x: 20 }), K("D", "tire", { x: 0 }), K("G", "nukiBas", { x: -30, tronc: 8, ...v }))), .95),
   gyakuteinyoshintai: moment(riposte(), inyo(e("Un autre adversaire arrive dans le dos : on se retourne et on dégaine de nouveau.", K("G", "saisie", { x: 40 }), K("lateral", "tire", { x: 40, cap: 90 }), K("D", "nuki", { x: 20, cap: 180, ...v }))), .95),

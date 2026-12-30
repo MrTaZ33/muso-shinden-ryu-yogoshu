@@ -139,7 +139,7 @@ const LAMES = {
   pare: [[40, 112, 14], [.55, .8, -.1], [.8, -.5, 0]],
   tour: [[60, 34, 18], [.9, -.1, .3], [0, -.6, .8]],
   // une seule main sur la poignée
-  nuki: [[104, 78, 88], [.8, 0, .6], [-.6, 0, .8], "fourreau"],
+  nuki: [[104, 88, 88], [.8, -.09, .6], [-.6, 0, .8], "fourreau"], // main à hauteur de l'épaule droite, pointe un peu plus basse
   nukiBas: [[88, 12, 66], [.8, -.45, .5], [-.5, -.2, .8], "fourreau"],
   nukiHaut: [[114, 126, 34], [.62, .75, .15], [-.6, .6, .3], "fourreau"],
   nukiKesa: [[96, 18, 58], [.75, -.4, .5], [-.3, -.7, .6], "fourreau"],

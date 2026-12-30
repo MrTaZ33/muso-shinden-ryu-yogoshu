@@ -64,13 +64,13 @@ function detour(a, b) {
   const essais = [...DETOURS.map((d) => [point(d, .5)]), ...DETOURS.flatMap((d) => DETOURS.filter((f) => f !== d).map((f) => [point(d, .35), point(f, .7)]))];
   return essais.map((l) => [long([a, ...l, b]), l]).sort((p, q) => p[0] - q[0]).find(([, l]) => { const s = [a, ...l, b]; return s.slice(1).every((p, i) => passe(s[i], p)); })?.[1] ?? [];
 }
-/** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau, sinon par le haut. */
+/** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau ou en revenant vers l'épaule gauche (la pointe part vers l'arrière comme un estoc), sinon par le haut. */
 function chemin(a, b) {
   if (!a?.lame || !b?.lame) return [];
   let l = [a, b];
   if (sca(a.lame.axe, b.lame.axe) <= -.6 && !b.lame.dedans) {
     const m = melanger(a, b, .5), haut = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1];
-    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : [.35, .75, -.56], g = somme(m.lame.garde, [6, haut ? 24 : 8, 0]);
+    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : b.lame.axe[0] < -.6 ? [.3, .06, -.95] : [.35, .75, -.56], g = somme(m.lame.garde, [6, haut ? 24 : 8, 0]);
     if (a.lame.dedans) tendre(m, b, g, axe);
     l = [a, etapeSabre(a, b, .5, g, axe), b];
   }
