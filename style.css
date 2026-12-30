@@ -92,8 +92,8 @@ svg { display: block; }
 /* Une rubrique : la série d'estampes */
 .serie { padding: 1.5rem var(--marge) 3rem; }
 .serie-titre { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.75rem; }
-.serie-titre [lang] { font-size: clamp(5rem, 24vw, 9rem); line-height: 1; color: var(--kanji); }
-.serie-titre h1 { font-size: clamp(2rem, 8vw, 3.5rem); }
+.serie-titre [lang] { font-size: clamp(4rem, 24vw, 9rem); line-height: 1; color: var(--kanji); }
+.serie-titre h1 { font-size: clamp(1.5rem, 8vw, 3.5rem); }
 .serie-titre p { color: var(--encre-2); }
 .estampes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 1rem; }
 .estampes a { display: block; text-decoration: none; }
