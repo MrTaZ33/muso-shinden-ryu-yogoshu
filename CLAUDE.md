@@ -14,11 +14,11 @@ Site installable (PWA) qui fait découvrir le vocabulaire du iaidô, un mot illu
 - Sans compte, sans serveur, sans notification, sans mesure d'audience. La progression reste dans `localStorage`.
 - Audio : voix japonaise de l'appareil, à partir des kana.
 - Style estampe épurée : indigo et vermillon sur papier. Notions abstraites : scène ou métaphore.
-- Hébergement prévu : GitHub Pages, **après** relecture par le professeur.
+- Hébergement : GitHub Pages, branche `main` (tout push met le site public à jour). Publié avant la relecture par le professeur, à la demande de l'utilisateur.
 
 ## Organisation
 
-- `js/mots.js` : contenu, dans l'ordre du parcours (bases d'abord, notions abstraites à la fin)
+- `js/mots.js` : contenu, dans l'ordre du parcours (bases d'abord, notions abstraites à la fin). Tout le glossaire de la FEI y est, en mot principal ou en voisin. La progression est un simple index : insérer ou déplacer une fiche décale les parcours en cours
 - `js/dessins.js` : une fonction SVG par mot, repère 400 × 480, coin haut droit libre pour le cartouche
 - `js/parcours.js` : logique pure, testée
 - `js/app.js` : affichage, navigation par `#/`, audio

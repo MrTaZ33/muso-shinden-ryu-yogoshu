@@ -2,7 +2,7 @@
 
 Le vocabulaire du iaidô, un mot illustré par jour.
 
-Prototype de 12 mots : chaque jour, un terme japonais avec son estampe animée, ses kanji, sa prononciation et ses mots voisins. Le site s'installe sur l'écran d'accueil du téléphone et fonctionne hors ligne, sans compte ni collecte de données.
+Les 193 termes du glossaire de la FEI, répartis en 56 fiches : chaque jour, un terme japonais avec son estampe animée, ses kanji, sa prononciation et ses mots voisins. Le site s'installe sur l'écran d'accueil du téléphone et fonctionne hors ligne, sans compte ni collecte de données.
 
 > **Fiches à vérifier.** Les définitions, les kanji et les dessins n'ont pas encore été relus par un professeur.
 

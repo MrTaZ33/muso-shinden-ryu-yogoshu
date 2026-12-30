@@ -33,12 +33,14 @@ test("la recherche tolère accents, tirets et orthographe du glossaire", () => {
   assert.ok(trouve("jodan").includes("Jôdan no kamae"));
   assert.ok(trouve("maai").includes("Ma-ai"));
   assert.ok(trouve("vague").includes("Iwanami"));
-  assert.ok(trouve("岩波").includes("Iwanami"));
+  assert.ok(trouve("岩浪").includes("Iwanami"));
   assert.equal(trouve("zzz").length, 0);
 });
 
 test("chaque mot est complet et son dessin ne trahit pas son nom", () => {
   assert.equal(new Set(MOTS.map((m) => m.id)).size, MOTS.length);
+  const termes = aplatir(MOTS).map((t) => t.romaji);
+  assert.deepEqual(termes.filter((t, i) => termes.indexOf(t) !== i), [], "terme en double");
   for (const m of MOTS) {
     for (const c of ["romaji", "kanji", "kana", "dire", "rubrique", "sens", "definition", "dessin"]) assert.ok(m[c], `${m.id}.${c}`);
     assert.ok(DESSINS[m.id], `dessin manquant : ${m.id}`);

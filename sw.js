@@ -1,5 +1,5 @@
 // Réseau d'abord (contenu toujours à jour), cache si hors ligne ou si le réseau traîne plus de 3 s.
-const CACHE = "iaido-v1";
+const CACHE = "iaido-v2";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./manifest.webmanifest",
   "./js/app.js", "./js/mots.js", "./js/dessins.js", "./js/parcours.js",

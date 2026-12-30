@@ -66,9 +66,44 @@ const tete = (x, y) => `<g transform="translate(${x} ${y})">
   <path d="M-20 6Q-28-32 4-36Q24-34 22-16Q8-20 2-12L-2 0L-8-2L-10 12Z" fill="${C.nuit}"/>
   <path d="M-16-26Q-30-34-26-20L-18-14Z" fill="${C.nuit}"/><path d="M11-7l8-1" stroke="${C.nuit}" stroke-width="2.5"/></g>`;
 
-function goutte(x, y, r, a) {
-  return `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 ${-r * 2}Q${r * 1.3} 0 0 ${r}Q${-r * 1.3} 0 0 ${-r * 2}Z" fill="${C.rouge}"/></g>`;
+/** Goutte (sang, eau) : pointe orientée par `a`, en degrés. */
+function goutte(x, y, r, a, couleur = C.rouge) {
+  return `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 ${-r * 2}Q${r * 1.3} 0 0 ${r}Q${-r * 1.3} 0 0 ${-r * 2}Z" fill="${couleur}"/></g>`;
 }
+
+/** Membre épais avec contour (manche). */
+const manche = (d, couleur = C.indigo, l = 34) => `<path d="${d}" fill="none" stroke="${C.nuit}" stroke-width="${l + 5}" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${couleur}" stroke-width="${l}" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+/** Pratiquant debout, de profil vers la droite, pieds à y = 438. `buste` pivote à part. */
+const jambes = () => `<path d="M156 296L112 424H168L204 344L236 424H292L240 296Z" fill="${C.nuit}"/><path d="M180 312L144 420M212 312L262 420M196 312L188 370" stroke="${C.bleu}" stroke-width="2.5"/>
+  <path d="M110 424H172V438H106ZM236 424H296Q312 430 310 438H236Z" fill="${C.blanc}"/>`;
+const buste = () => `<path d="M152 300L156 204Q164 178 198 176Q234 180 236 208L242 300Z" fill="${C.indigo}"/>
+  <path d="M194 176L222 232L226 182Z" fill="${C.blanc}"/><path d="M198 176L224 236L238 280" fill="none" stroke="${C.nuit}" stroke-width="3"/>
+  <path d="M152 276L241 276L242 298L151 298Z" fill="${C.rouge}"/>${tete(198, 142)}`;
+const sabreCeinture = () => `<path d="M74 326L236 286" stroke="${C.nuit}" stroke-width="11" stroke-linecap="round"/>
+  <g transform="translate(240 285) rotate(-13)"><rect x="-4" y="-13" width="7" height="26" rx="3" fill="${C.ombre}"/><rect x="3" y="-6" width="56" height="12" rx="4" fill="${C.nuit}"/></g>`;
+
+/** Personne à genoux vue de dos, base à l'origine. */
+const dos = () => `<path d="M-92 0Q-96-34-48-58H48Q96-34 92 0Z" fill="${C.nuit}"/><path d="M-50-50Q-74-128-22-146H22Q74-128 50-50Z" fill="${C.indigo}"/>
+  <path d="M-51-66H51V-48H-51Z" fill="${C.rouge}"/><path d="M0-146V-68" stroke="${C.nuit}" stroke-width="2.5"/>
+  <path d="M-10-160H10V-140H-10Z" fill="${C.peau}"/><circle cy="-176" r="25" fill="${C.nuit}"/><circle cy="-203" r="9" fill="${C.nuit}"/>`;
+
+/** Petit voyageur au chapeau de paille, pieds à l'origine, marchant vers la droite. */
+const voyageur = (robe = C.indigo) => `<path d="M-9-20L-13 0H-3L0-16L6 0H16L9-20Z" fill="${C.nuit}"/><path d="M-15-14L-11-50Q0-62 11-50L16-14Z" fill="${robe}"/>
+  <path d="M8-46L20-28" stroke="${robe}" stroke-width="7" stroke-linecap="round"/><path d="M21-52V0" stroke="${C.ombre}" stroke-width="2.5"/>
+  <path d="M-6-62H8V-52H-6Z" fill="${C.peau}"/><path d="M-22-58Q0-68 1-78Q4-68 24-58Q0-52-22-58Z" fill="${C.paille}" stroke="${C.nuit}" stroke-width="1.5"/>`;
+const place = (x, y, s, contenu) => `<g transform="translate(${x} ${y}) scale(${s})">${contenu}</g>`;
+
+/** Flèche droite. */
+function fleche(x1, y1, x2, y2, couleur = C.rouge, w = 9) {
+  const a = Math.atan2(y2 - y1, x2 - x1), p = (d) => `${(x2 - 24 * Math.cos(a + d)).toFixed(1)} ${(y2 - 24 * Math.sin(a + d)).toFixed(1)}`;
+  return `<path d="M${x1} ${y1}L${x2} ${y2}M${p(.65)}L${x2} ${y2}L${p(-.65)}" fill="none" stroke="${couleur}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+const bambou = (x, l, couleur = C.mousse) => `<rect x="${x}" y="-10" width="${l}" height="500" fill="${couleur}" stroke="${C.nuit}" stroke-width="2"/>
+  <path d="${[60, 170, 290, 400].map((y) => `M${x - 2} ${y + (x % 40)}h${l + 4}`).join("")}" stroke="${C.nuit}" stroke-width="4"/>`;
+const sapin = (x, y, s, couleur) => `<path d="M${x} ${y - 190 * s}L${x + 34 * s} ${y - 110 * s}H${x + 18 * s}L${x + 50 * s} ${y - 50 * s}H${x + 26 * s}L${x + 62 * s} ${y}H${x - 62 * s}L${x - 26 * s} ${y - 50 * s}H${x - 50 * s}L${x - 18 * s} ${y - 110 * s}H${x - 34 * s}Z" fill="${couleur}"/>`;
+const repete = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
 
 export const DESSINS = {
   seiza: (id) => `${fond(id, C.brume, C.papier)}
@@ -192,6 +227,189 @@ export const DESSINS = {
     <path d="M200 262V286" stroke="${C.nuit}" stroke-width="5"/>
     <path d="M172 282Q200 270 228 282V404H172Z" fill="${C.papier}"/><path d="M172 282Q200 296 228 282M184 288V318Q184 326 190 318V291" fill="${C.blanc}" stroke="${C.brume}" stroke-width="3"/>
     <path d="M128 404H272L258 420H142ZM186 420H214V446H186ZM150 446H250V458H150Z" fill="${C.ombre}"/><rect y="458" width="400" height="22" fill="${C.indigo}"/>`,
+
+  ritsurei: (id) => `${fond(id, C.eau, C.papier)}<rect y="438" width="400" height="42" fill="${C.mousse}"/>${jambes()}
+    <g class="a-saluer"><g transform="rotate(42 196 292)">${sabreCeinture()}${buste()}${manche("M188 212Q184 262 214 306")}<circle cx="219" cy="322" r="12" fill="${C.peau}"/></g></g>`,
+
+  "shomen-ni-rei": (id) => `<rect width="400" height="480" fill="${C.brume}"/><path d="M70 40H330V320H70Z" fill="${C.papier}"/><path d="M56 0V326H76V40H324V326H344V0Z" fill="${C.ombre}"/>
+    <rect x="70" y="300" width="260" height="26" fill="${C.nuit}"/>
+    <path d="M146 62H254V262H146Z" fill="${C.blanc}" stroke="${C.indigo}" stroke-width="8"/><path d="M136 58H264M136 264H264" stroke="${C.nuit}" stroke-width="9" stroke-linecap="round"/><circle class="a-fin" cx="200" cy="140" r="36" fill="${C.rouge}"/>
+    <path d="M284 300V276H308V300Z" fill="${C.bleu}"/><path d="M296 276Q290 240 304 214M296 256Q310 246 316 232" fill="none" stroke="${C.mousse}" stroke-width="5"/>
+    <rect y="326" width="400" height="154" fill="${C.mousse}"/><path d="M0 362H400M0 402H400M0 446H400" stroke="#7C8A63" stroke-width="2"/>
+    ${place(200, 462, 1, dos())}`,
+
+  mokuso: (id) => `${fond(id, C.nuit, C.indigo)}<circle cx="150" cy="104" r="46" fill="${C.blanc}"/>
+    <path d="M0 216L80 160L150 200L240 148L330 196L400 170V220H0Z" fill="${C.nuit}"/><rect y="216" width="400" height="264" fill="${C.bleu}"/>
+    <g class="a-tard a-fin" stroke="${C.blanc}" stroke-linecap="round" stroke-width="11"><path d="M128 238H172M112 258H188M106 278H194M116 298H184M134 318H166"/></g>
+    <path d="M230 250H330M20 300H80M250 330H380M30 360H120" stroke="${C.eau}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M0 440Q200 402 400 440V480H0Z" fill="${C.nuit}"/>${place(262, 440, .95, dos())}`,
+
+  kiritsu: (id) => `${fond(id, C.brume, C.papier)}<g class="a-approcher">${sabreCeinture()}${jambes()}${buste()}${manche("M184 212Q172 262 192 312")}<circle cx="195" cy="328" r="12" fill="${C.peau}"/></g>
+    <rect y="438" width="400" height="42" fill="${C.mousse}"/><g class="a-fin">${fleche(68, 410, 68, 130, C.rouge, 13)}</g>`,
+
+  migi: () => `${tatami()}<g transform="translate(200 250)">${fleche(0, -80, 0, -150, C.blanc, 12)}${fleche(0, 90, 0, 160, C.blanc, 12)}${fleche(-84, 0, -150, 0, C.blanc, 12)}<g class="a-fin">${fleche(84, 0, 160, 0, C.rouge, 20)}</g>${dessus()}</g>`,
+
+  sagatte: () => `${tatami()}<g opacity=".3">${place(272, 130, "-1.15 1.15", pied(C.papier))}${place(118, 210, 1.15, pied(C.papier))}</g>
+    <g class="a-fin">${fleche(338, 200, 338, 340, C.rouge, 9)}</g><g class="a-fin a-tard">${fleche(52, 220, 52, 360, C.rouge, 9)}</g>
+    <g class="a-recul">${place(272, 290, "-1.15 1.15", pied(C.blanc))}</g><g class="a-recul a-tard">${place(118, 370, 1.15, pied(C.blanc))}</g>`,
+
+  kotai: () => `${tatami()}<g transform="translate(200 246)"><g class="a-tourner"><g transform="translate(0 -112) rotate(180)">${dessus(C.bleu)}</g><g transform="translate(0 112)">${dessus()}</g></g>
+    <g class="a-fin" fill="none" stroke="${C.rouge}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M84-104Q168 0 88 100M92 72L86 102L116 98"/><path d="M-84 104Q-168 0-88-100M-92-72L-86-102L-116-98"/></g></g>`,
+
+  keiko: (id) => `${fond(id, C.bleu, C.papier)}<path d="M-10 58L210 84V112L-10 90Z" fill="${C.mousse}" stroke="${C.nuit}" stroke-width="3"/><path d="M70 66V100M150 76V106" stroke="${C.nuit}" stroke-width="4"/>
+    ${goutte(208, 154, 11, 0, C.bleu)}<g class="a-poser">${goutte(208, 224, 13, 0, C.bleu)}${goutte(208, 300, 15, 0, C.bleu)}</g>
+    <path d="M36 440Q30 366 110 350Q210 330 310 352Q376 372 368 440Q200 476 36 440Z" fill="${C.nuit}"/><path d="M70 398Q90 372 130 366" fill="none" stroke="${C.bleu}" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="208" cy="376" rx="78" ry="20" fill="${C.eau}"/><g class="a-fin" fill="none" stroke="${C.blanc}" stroke-width="3"><ellipse cx="208" cy="376" rx="22" ry="6"/><ellipse cx="208" cy="376" rx="50" ry="13"/></g>`,
+
+  sensei: (id) => `${fond(id, C.eau, C.papier)}<path d="M0 420Q140 380 400 412V480H0Z" fill="${C.mousse}"/>
+    <path d="M150 416Q176 350 128 304Q92 262 146 210Q176 182 160 130L176 128Q200 188 170 224Q136 264 170 296Q214 344 200 416Z" fill="${C.nuit}"/><path d="M166 300Q230 290 262 250M130 270Q90 262 66 238M168 200Q210 190 226 168" fill="none" stroke="${C.nuit}" stroke-width="11" stroke-linecap="round"/>
+    <g fill="${C.indigo}"><ellipse cx="160" cy="112" rx="82" ry="30"/><ellipse cx="240" cy="160" rx="54" ry="20"/><ellipse cx="64" cy="222" rx="58" ry="22"/><ellipse cx="274" cy="238" rx="62" ry="22"/></g>
+    <path d="M100 108Q160 90 220 108M204 158Q240 146 276 158M26 220Q64 206 100 220M232 236Q274 222 316 236" fill="none" stroke="${C.eau}" stroke-width="3"/>
+    <g class="a-fin"><path d="M316 414Q322 390 314 364" fill="none" stroke="${C.ombre}" stroke-width="6" stroke-linecap="round"/><g fill="${C.rouge}"><ellipse cx="314" cy="360" rx="20" ry="8"/><ellipse cx="302" cy="380" rx="14" ry="6"/><ellipse cx="332" cy="384" rx="14" ry="6"/></g></g>`,
+
+  yudansha: (id) => `${fond(id, C.bleu, C.papier)}<path d="M0 420H70V370H140V320H210V270H280V220H350V170H400V480H0Z" fill="${C.indigo}"/>
+    <path class="a-trait" pathLength="1" d="M0 420H70V370H140V320H210V270H280" fill="none" stroke="${C.rouge}" stroke-width="12"/><path d="M280 270V220H350V170H400" fill="none" stroke="${C.brume}" stroke-width="5"/>
+    ${place(238, 264, 1.9, voyageur(C.bleu))}`,
+
+  shidachi: (id) => `${fond(id, C.eau, C.papier)}<g class="a-fin" stroke="${C.rouge}" stroke-width="8" stroke-linecap="round"><path d="M200 172V120M158 188L126 150M242 188L274 150M148 228H104M252 228H296"/></g>
+    <g class="a-gauche"><g transform="translate(92 366) rotate(-52)">${sabre(270)}</g></g><g class="a-droite"><g transform="translate(308 366) scale(-1 1) rotate(-52)">${sabre(270, C.brume)}</g></g>`,
+
+  go: (id) => `${fond(id, C.eau, C.papier)}<path d="M-10 430Q120 400 180 300Q220 220 410 196" fill="none" stroke="${C.nuit}" stroke-width="16"/><path d="M120 384Q90 330 96 290M290 214Q320 160 312 120" fill="none" stroke="${C.nuit}" stroke-width="8" stroke-linecap="round"/><circle cx="96" cy="284" r="13" fill="${C.rouge}"/>
+    <g transform="translate(196 256)">${repete(5, (i) => `<g transform="rotate(${i * 72})"><circle cy="-66" r="46" fill="${C.rouge}" stroke="${C.papier}" stroke-width="4"/></g>`)}
+    <circle r="30" fill="${C.rouge}"/>${repete(10, (i) => `<g transform="rotate(${i * 36 + 18})"><path d="M0-8V-44" stroke="${C.paille}" stroke-width="3"/><circle cy="-46" r="5" fill="${C.paille}"/></g>`)}<circle r="12" fill="${C.paille}"/></g>`,
+
+  hachi: (id) => `${fond(id, C.mousse, C.papier)}<g transform="translate(200 236)"><g class="a-vaciller"><path d="M-14-34Q-70-10-150 116Q-164 156-122 150Q-40 110-8 0Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="4"/><path d="M14-34Q70-10 150 116Q164 156 122 150Q40 110 8 0Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="4"/>
+    <path d="M-20-10Q-76 50-124 128M20-10Q76 50 124 128" fill="none" stroke="${C.eau}" stroke-width="4"/></g>
+    <path d="M0 168Q-46 130-42 66Q-38 14 0 10Q38 14 42 66Q46 130 0 168Z" fill="${C.paille}" stroke="${C.nuit}" stroke-width="4"/><path d="M-41 58H41M-42 88H42M-36 118H36M-22 144H22" stroke="${C.nuit}" stroke-width="14"/>
+    <ellipse cy="-14" rx="38" ry="34" fill="${C.ombre}" stroke="${C.nuit}" stroke-width="4"/><circle cy="-62" r="25" fill="${C.nuit}"/><path d="M-10-82Q-20-110-44-114M10-82Q20-110 44-114" fill="none" stroke="${C.nuit}" stroke-width="5" stroke-linecap="round"/></g>`,
+
+  tsuki: (id) => `${fond(id, C.nuit, C.indigo)}<circle cx="258" cy="222" r="96" fill="${C.paille}"/><path d="M0 400Q100 372 200 396T400 388V480H0Z" fill="${C.nuit}"/>
+    <g class="a-fin" fill="none" stroke="${C.rouge}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M284 212L318 190L330 200L352 184M280 202L292 170L282 156L292 130M284 228L310 252L304 268L322 288"/></g>
+    <g class="a-gauche"><g transform="translate(78 258) rotate(-7)">${sabre(206)}</g></g>`,
+
+  "happo-giri": (id) => `${fond(id, C.nuit, C.indigo)}<g transform="translate(200 250)">${repete(8, (i) => `<g transform="rotate(${i * 45})"><path class="a-fin" d="M-9-26Q-13-110 0-178Q13-110 9-26Z" fill="${i ? C.blanc : C.rouge}"/></g>`)}<circle r="17" fill="${C.rouge}"/></g>`,
+
+  kamae: (id) => `${fond(id, C.eau, C.papier)}<rect y="380" width="400" height="100" fill="${C.eau}"/>
+    <path d="M182 330L176 430M206 330L210 430" stroke="${C.nuit}" stroke-width="6"/><g fill="none" stroke="${C.blanc}" stroke-width="4"><ellipse cx="176" cy="428" rx="26" ry="6"/><ellipse cx="211" cy="430" rx="26" ry="6"/></g>
+    <path d="M238 288Q286 250 246 212Q218 182 244 148" fill="none" stroke="${C.nuit}" stroke-width="29" stroke-linecap="round"/>
+    <path d="M84 358Q110 270 190 254Q250 250 264 292Q250 344 190 346Q140 346 84 358Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="4"/>
+    <path d="M238 288Q286 250 246 212Q218 182 244 148" fill="none" stroke="${C.blanc}" stroke-width="22" stroke-linecap="round"/><circle cx="250" cy="142" r="18" fill="${C.blanc}"/>
+    <path d="M264 134L336 152L262 152Z" fill="${C.rouge}"/><circle cx="256" cy="138" r="3.5" fill="${C.nuit}"/><path d="M246 126Q210 116 184 134" fill="none" stroke="${C.nuit}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M84 358Q120 320 190 322M104 334Q140 300 204 298" fill="none" stroke="${C.bleu}" stroke-width="5"/>
+    <g fill="none" stroke="${C.mousse}" stroke-width="7" stroke-linecap="round"><path d="M40 470Q48 300 28 170M70 470Q70 340 92 230M340 470Q340 340 362 230M312 470Q316 400 300 320M374 470Q372 380 386 310"/></g><path d="M28 170V120M92 230L98 184M362 230L370 186" stroke="${C.ombre}" stroke-width="13" stroke-linecap="round"/>`,
+
+  seigan: (id) => `${fond(id, C.eau, C.papier)}<path d="M20 480Q30 356 140 332H260Q370 356 380 480Z" fill="${C.indigo}"/><path d="M150 330L200 420L250 330Z" fill="${C.blanc}"/><path d="M168 280H232V346L200 380L168 346Z" fill="${C.peau}"/>
+    <path d="M112 176Q112 90 200 88Q288 90 288 176Q290 260 240 296Q200 320 160 296Q110 260 112 176Z" fill="${C.peau}"/><path d="M106 190Q92 72 200 66Q308 72 294 190Q280 128 236 122Q180 138 126 140Z" fill="${C.nuit}"/><path d="M182 68Q200 34 218 68Z" fill="${C.nuit}"/>
+    <path d="M136 176Q156 166 176 178M224 178Q244 166 264 176" stroke="${C.nuit}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M138 200Q157 188 176 200Q157 210 138 200ZM224 200Q243 188 262 200Q243 210 224 200Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="3"/><circle cx="160" cy="199" r="6" fill="${C.nuit}"/><circle cx="240" cy="199" r="6" fill="${C.nuit}"/>
+    <g class="a-approcher"><path d="M170 480L192 226L200 204L208 226L230 480Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="3"/><path d="M200 210V480" stroke="${C.eau}" stroke-width="4"/></g><circle class="a-fin" cx="200" cy="202" r="8" fill="${C.rouge}"/>`,
+
+  taito: (id) => `<rect width="400" height="480" fill="${C.brume}"/><path d="M60 0H340L326 230H74Z" fill="${C.indigo}"/><path d="M74 320H326L372 480H28Z" fill="${C.nuit}"/><path d="M130 330L104 480M200 330V480M270 330L296 480" stroke="${C.bleu}" stroke-width="4"/>
+    <path d="M140 0L214 226L250 0Z" fill="${C.blanc}"/><path d="M132 0L216 230M258 0L196 176" stroke="${C.nuit}" stroke-width="5"/>
+    <path d="M72 226H328V326H72Z" fill="${C.rouge}"/><path d="M72 258H328M72 292H328" stroke="${C.nuit}" stroke-width="2.5"/>
+    <g class="a-glisser"><path d="M236 268L410 338" stroke="${C.nuit}" stroke-width="25"/><g transform="translate(230 266) rotate(22) scale(1.9)">${poignee(82)}</g></g>
+    <path d="M262 226H328V326H284Z" fill="${C.rouge}"/><path d="M269 258H328M277 292H328" stroke="${C.nuit}" stroke-width="2.5"/>`,
+
+  honte: (id) => `${fond(id, C.eau, C.papier)}<path d="M184 100V-10H222V100Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="3"/><path d="M194-10V100" stroke="${C.eau}" stroke-width="4"/>
+    <rect x="180" y="112" width="42" height="350" rx="14" fill="${C.nuit}"/>${repete(9, (i) => `<path d="M201 ${134 + i * 36}l14 13-14 13-14-13z" fill="${C.papier}"/>`)}<rect x="146" y="96" width="110" height="20" rx="8" fill="${C.ombre}" stroke="${C.nuit}" stroke-width="3"/>
+    ${[["a-gauche", 142], ["a-droite", 312]].map(([a, y]) => `<g class="${a}"><path d="M410 ${y + 20}L250 ${y + 6}V${y + 92}L410 ${y + 128}Z" fill="${C.indigo}" stroke="${C.nuit}" stroke-width="3"/>
+      <path d="M160 ${y}H246Q278 ${y + 10} 274 ${y + 52}Q272 ${y + 92} 240 ${y + 98}H166Z" fill="${C.peau}" stroke="${C.nuit}" stroke-width="3"/>${repete(4, (i) => `<rect x="${150 + i * 3}" y="${y - 2 + i * 25}" width="88" height="25" rx="12" fill="${C.peau}" stroke="${C.nuit}" stroke-width="3"/>`)}</g>`).join("")}`,
+
+  hanmi: () => `${tatami()}<path d="M200 20V466" stroke="${C.rouge}" stroke-width="7" stroke-dasharray="20 14"/><g transform="translate(200 262) scale(1.55)"><g class="a-pivoter"><g transform="rotate(52)">${dessus()}</g></g></g>
+    <g class="a-fin" fill="none" stroke="${C.blanc}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M244 122Q318 146 340 216M316 200L342 220L352 190"/></g>`,
+
+  "mawari-ashi": () => `${tatami()}<g transform="translate(200 246)"><circle r="150" fill="${C.papier}" opacity=".6"/><g class="a-tourner"><g transform="rotate(24)">${place(-50, -14, 1.2, pied(C.blanc))}${place(50, 14, "-1.2 1.2", pied(C.blanc))}</g></g>
+    <g class="a-fin" fill="none" stroke="${C.rouge}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M-104-104A148 148 0 0 1 128-74M94-78L130-72L134-108M104 104A148 148 0 0 1-128 74M-94 78L-130 72L-134 108"/></g></g>`,
+
+  "tai-sabaki": () => `${tatami()}<path d="M142 40V470" stroke="${C.rouge}" stroke-width="7" stroke-dasharray="20 14"/><g transform="translate(142 70) rotate(180) scale(.86)">${dessus(C.bleu)}<path d="M-40-6L0-52L40-6" fill="none" stroke="${C.bleu}" stroke-width="20" stroke-linejoin="round"/><g transform="translate(0 -72) rotate(-90)">${sabreDessus(190)}</g></g>
+    <g opacity=".28">${place(142, 372, .95, dessus())}</g><g class="a-gauche"><g transform="translate(282 326) rotate(-38) scale(.95)">${dessus()}</g></g><path class="a-fin" d="M162 424Q236 452 282 400M250 406L284 396L292 430" fill="none" stroke="${C.blanc}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+
+  "uke-nagashi": (id) => `${fond(id, C.indigo, C.brume)}<g stroke="${C.bleu}" stroke-width="4" stroke-linecap="round">${repete(26, (i) => { const x = (i * 67) % 400, y = (i * 89) % 190; return `<path d="M${x} ${y}l-9 34"/>`; })}</g>
+    <path d="M0 440H400V480H0Z" fill="${C.bleu}"/><g transform="translate(206 270) rotate(-20)"><path d="M0-10V176" stroke="${C.ombre}" stroke-width="10"/><path d="M-160 0Q-110-112 0-122Q110-112 160 0Q0-26-160 0Z" fill="${C.rouge}" stroke="${C.nuit}" stroke-width="4"/>
+    <path d="M0-122Q-70-90-100-8M0-122Q-26-80-34-15M0-122Q26-80 34-15M0-122Q70-90 100-8" fill="none" stroke="${C.nuit}" stroke-width="3"/><path d="M-7-134H7V-116H-7Z" fill="${C.nuit}"/>
+    <path class="a-trait" pathLength="1" d="M4-132Q-118-120-172-2" fill="none" stroke="${C.blanc}" stroke-width="8"/></g>
+    <g class="a-gicler">${goutte(42, 364, 10, 0, C.blanc)}${goutte(36, 406, 8, 0, C.blanc)}${goutte(58, 434, 6, 0, C.blanc)}${goutte(22, 442, 6, 0, C.blanc)}</g>`,
+
+  "kiri-otoshi": (id) => `${fond(id, C.eau, C.papier)}<g><g transform="translate(348 236) scale(-1 1) rotate(28)">${sabre(236, C.brume)}</g></g>
+    <g class="a-poser"><g transform="translate(66 196) rotate(20)">${sabre(262)}</g></g><g class="a-fin">${fleche(150, 352, 150, 436, C.rouge, 13)}</g><g class="a-fin" stroke="${C.rouge}" stroke-width="7" stroke-linecap="round"><path d="M250 214L262 178M280 226L312 204M222 210L214 176"/></g>`,
+
+  "de-ai": (id) => `${fond(id, C.bleu, C.papier)}<path d="M0 270L90 196L170 250L250 206L400 280V330H0Z" fill="${C.brume}"/><rect y="372" width="400" height="108" fill="${C.eau}"/><path d="M30 440H130M180 456H300M250 420H360" stroke="${C.blanc}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-10 420Q200 220 410 420V446Q200 262-10 446Z" fill="${C.rouge}" stroke="${C.nuit}" stroke-width="3"/><path d="M92 362V470M308 362V470M160 338V440M240 338V440" stroke="${C.rouge}" stroke-width="12"/>
+    <g class="a-gauche">${place(132, 338, 1.55, voyageur())}</g><g class="a-droite">${place(268, 338, "-1.55 1.55", voyageur(C.nuit))}</g>`,
+
+  sen: (id) => `${fond(id, C.eau, C.papier)}<g class="a-fin" stroke="${C.paille}" stroke-width="11" stroke-linecap="round">${repete(10, (i) => i % 5 ? `<path transform="translate(200 250) rotate(${i * 36 - 90})" d="M46 0H${i % 2 ? 108 : 84}"/>` : "")}</g>
+    ${[["a-gauche", 1, C.indigo], ["a-droite", -1, C.rouge]].map(([a, s, c]) => `<g class="${a}"><g transform="translate(200 250) scale(${s} 1)"><path d="M-182 0H-30" stroke="${C.ombre}" stroke-width="9"/><path d="M0 0L-46-18L-34 0L-46 18Z" fill="${c}"/><path d="M-196-26H-152L-126 0L-152 26H-196L-172 0Z" fill="${c}" stroke="${C.nuit}" stroke-width="2"/></g></g>`).join("")}`,
+
+  shohatto: (id) => `${fond(id, C.brume, C.papier)}<path d="M-10 400Q110 380 170 290Q216 220 330 200L410 160" fill="none" stroke="${C.nuit}" stroke-width="17"/><path d="M90 366Q70 300 84 240M170 290Q160 210 190 150M286 210Q330 260 380 266" fill="none" stroke="${C.nuit}" stroke-width="9" stroke-linecap="round"/>
+    <g fill="${C.mousse}" stroke="${C.nuit}" stroke-width="3"><ellipse cx="85" cy="226" rx="11" ry="18"/><ellipse cx="386" cy="266" rx="18" ry="11"/><ellipse cx="124" cy="330" rx="10" ry="16"/><ellipse cx="256" cy="204" rx="10" ry="16"/></g>
+    <g transform="translate(192 138)"><g class="a-grandir">${repete(5, (i) => `<g transform="rotate(${i * 72})"><path d="M0 0Q-38-30-14-68L0-58L14-68Q38-30 0 0Z" fill="${C.rouge}" stroke="${C.papier}" stroke-width="3"/></g>`)}<circle r="10" fill="${C.paille}"/></g></g>`,
+
+  "inyo-shintai": (id) => `${fond(id, C.eau, C.papier)}<g transform="translate(200 254)"><g class="a-tourner"><circle r="138" fill="${C.blanc}"/><path d="M0-138A138 138 0 0 1 0 138A69 69 0 0 1 0 0A69 69 0 0 0 0-138Z" fill="${C.indigo}"/><circle cy="-69" r="19" fill="${C.indigo}"/><circle cy="69" r="19" fill="${C.blanc}"/><circle r="138" fill="none" stroke="${C.nuit}" stroke-width="7"/></g></g>`,
+
+  ryuto: (id) => `${fond(id, C.indigo, C.mousse)}<path d="M150-10Q330 90 180 170Q40 240 210 310Q350 370 210 490H20Q200 390 70 330Q-90 240 70 150Q190 90 60-10Z" fill="${C.bleu}" stroke="${C.nuit}" stroke-width="4"/>
+    <path class="a-trait" pathLength="1" d="M108-10Q262 90 126 160Q-20 234 140 316Q264 380 130 490" fill="none" stroke="${C.blanc}" stroke-width="8"/><path d="M84-10Q220 90 96 156Q-50 236 104 322Q220 384 82 490M130-10Q300 90 154 166Q14 234 176 312Q310 372 172 490" fill="none" stroke="${C.eau}" stroke-width="5"/>
+    <g fill="${C.nuit}"><path d="M224 262Q236 218 284 220Q324 226 330 268Q276 284 224 262Z"/><path d="M4 372Q14 346 40 352Q58 362 58 384Q26 394 4 372Z"/></g>
+    <g class="a-derive1"><g transform="translate(140 316) rotate(-30)">${repete(5, (i) => `<g transform="rotate(${i * 50 - 100})"><path d="M0 6Q-15-22 0-44Q15-22 0 6Z" fill="${C.rouge}"/></g>`)}<path d="M0 0V26" stroke="${C.rouge}" stroke-width="4"/></g></g>`,
+
+  koranto: (id) => `${fond(id, C.indigo, C.brume)}<g fill="none" stroke="${C.bleu}" stroke-width="5" stroke-linecap="round"><path d="M54 330Q20 180 140 120M340 180Q380 330 250 392M90 400Q30 350 40 260M300 100Q372 150 366 240"/></g>
+    <g transform="translate(204 336) rotate(-90)">${sabre(262)}</g><g class="a-tourbillon">${[[80, 150, 20], [130, 90, 70], [300, 150, 120], [340, 260, 170], [300, 360, 220], [120, 400, 280], [60, 280, 330], [120, 230, 10], [280, 250, 150], [260, 430, 250], [50, 400, 40], [360, 400, 190]].map(([x, y, a], i) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0-22Q17 0 0 22Q-17 0 0-22Z" fill="${i % 3 ? C.rouge : C.paille}"/>`).join("")}</g>`,
+
+  "tora-issoku": (id) => `${fond(id, C.eau, C.papier)}${bambou(24, 26)}${bambou(330, 30)}${bambou(368, 18)}<rect y="424" width="400" height="56" fill="${C.nuit}"/>
+    <g class="a-pose"><path d="M84-60Q128 150 130 316Q92 356 100 412Q104 432 128 432H290Q322 430 318 396Q314 350 274 328Q260 160 292-60Z" fill="${C.paille}" stroke="${C.nuit}" stroke-width="5"/>
+    <g fill="${C.nuit}"><path d="M108 40Q160 40 186 66Q150 70 112 62ZM124 128Q176 128 200 156Q160 160 127 150ZM130 220Q178 220 198 246Q164 250 131 242ZM280 84Q232 88 212 112Q246 118 276 106ZM270 176Q224 180 206 202Q240 210 269 198ZM270 270Q232 272 214 292Q244 300 271 292Z"/></g>
+    <path d="M156 432V386M208 432V380M262 432V386" stroke="${C.nuit}" stroke-width="5" stroke-linecap="round"/><path d="M116 424L108 444L130 432ZM172 428L178 448L192 430ZM226 428L234 448L246 430ZM284 428L300 446L304 424Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="2"/></g>`,
+
+  kasumi: (id) => `${fond(id, C.eau, C.papier)}${sapin(90, 260, 1, C.eau)}${sapin(200, 250, 1.1, C.eau)}${sapin(310, 280, .9, C.eau)}<rect class="a-derive2" x="-90" y="226" width="680" height="70" fill="${C.papier}"/>
+    ${sapin(36, 366, 1.1, C.bleu)}${sapin(166, 356, 1, C.bleu)}${sapin(344, 366, 1.2, C.bleu)}<path class="a-derive1" d="M-90 340H60Q90 340 96 322H250Q276 322 282 340H560V420H-90Z" fill="${C.blanc}"/>
+    ${sapin(104, 490, 1.15, C.indigo)}${sapin(274, 490, 1.3, C.nuit)}<path class="a-derive2" d="M-90 446H130Q150 446 156 428H330Q350 428 356 446H560V500H-90Z" fill="${C.papier}"/>`,
+
+  tozume: (id) => `<rect width="400" height="480" fill="${C.nuit}"/><rect x="120" y="40" width="160" height="392" fill="${C.bleu}"/>
+    <circle cx="200" cy="160" r="29" fill="${C.nuit}"/><circle cx="200" cy="128" r="10" fill="${C.nuit}"/><path d="M146 226Q160 190 200 188Q240 190 254 226L262 432H138Z" fill="${C.nuit}"/><path d="M144 292H258V312H143Z" fill="${C.rouge}"/>
+    ${[["a-gauche", 0], ["a-droite", 246]].map(([a, x]) => `<g class="${a}"><rect x="${x + 4}" y="44" width="146" height="386" fill="${C.blanc}" stroke="${C.ombre}" stroke-width="10"/><path d="M${x + 52} 48V340M${x + 101} 48V340M${x + 6} 120H${x + 148}M${x + 6} 194H${x + 148}M${x + 6} 268H${x + 148}M${x + 6} 340H${x + 148}" stroke="${C.ombre}" stroke-width="4"/><rect x="${x + 9}" y="342" width="136" height="83" fill="${C.brume}"/></g>`).join("")}
+    <path d="M0 30H400M0 440H400" stroke="${C.ombre}" stroke-width="18"/><rect y="449" width="400" height="31" fill="${C.mousse}"/>`,
+
+  yukizure: (id) => `${fond(id, C.eau, C.papier)}<path d="M0 300Q100 220 210 280T400 250V480H0Z" fill="${C.mousse}"/><path d="M0 392H400V480H0Z" fill="${C.paille}"/><path d="M0 392H400" stroke="${C.nuit}" stroke-width="3"/>
+    ${sapin(46, 330, .8, C.indigo)}${sapin(350, 310, .7, C.indigo)}<g class="a-gauche">${place(96, 432, 2.3, voyageur())}${place(200, 442, 2.5, voyageur(C.rouge))}${place(306, 432, 2.3, voyageur())}</g>`,
+
+  shinobu: (id) => `${fond(id, C.nuit, C.indigo)}<circle cx="120" cy="96" r="42" fill="${C.brume}"/><path d="M50 480Q56 380 130 356H290Q362 380 370 480Z" fill="${C.nuit}"/><path d="M118 270Q112 160 208 156Q304 160 300 270Q296 366 208 372Q122 366 118 270Z" fill="${C.nuit}"/>
+    <path d="M134 240Q208 226 284 240V284Q208 298 134 284Z" fill="${C.peau}"/><g class="a-fin"><path d="M150 264Q172 246 194 266Q172 278 150 264ZM224 266Q246 246 268 264Q246 278 224 266Z" fill="${C.blanc}"/><circle cx="178" cy="264" r="7" fill="${C.nuit}"/><circle cx="252" cy="264" r="7" fill="${C.nuit}"/></g><path d="M146 246L192 254M226 254L272 246" stroke="${C.nuit}" stroke-width="7" stroke-linecap="round"/>
+    ${bambou(56, 34, C.bleu)}${bambou(196, 26, C.bleu)}${bambou(322, 38, C.bleu)}`,
+
+  monnyu: (id) => `${fond(id, C.bleu, C.papier)}<path d="M0 330Q120 280 400 322V480H0Z" fill="${C.mousse}"/><path d="M128 330H272L330 480H70Z" fill="${C.paille}"/>
+    <path d="M64 170H96V440H64ZM304 170H336V440H304Z" fill="${C.nuit}"/><path d="M40 206H360V236H40Z" fill="${C.ombre}" stroke="${C.nuit}" stroke-width="3"/><path d="M96 236H142V428L96 440ZM304 236H258V428L304 440Z" fill="${C.ombre}" stroke="${C.nuit}" stroke-width="3"/><path d="M96 300H142M96 370H142M258 300H304M258 370H304" stroke="${C.nuit}" stroke-width="3"/>
+    <path d="M10 186Q60 170 80 128H320Q340 170 390 186L382 204H18Z" fill="${C.indigo}" stroke="${C.nuit}" stroke-width="3"/><path d="M100 132L78 196M150 132L140 196M200 132V196M250 132L260 196M300 132L322 196" stroke="${C.bleu}" stroke-width="4"/><path d="M72 120H328V136H72Z" fill="${C.nuit}"/>
+    <g class="a-approcher">${place(198, 438, 2.2, voyageur(C.rouge))}</g>`,
+
+  awase: (id) => `${fond(id, C.bleu, C.papier)}<circle cx="110" cy="130" r="54" fill="${C.rouge}"/><path d="M0 420Q90 396 190 416T400 406V480H0Z" fill="${C.eau}"/>
+    <g class="a-gauche">${[[166, 206], [232, 384]].map(([x, y]) => place(x, y, 1.25, `<path d="M-46 0Q-90 8-128 4M-46 6Q-88 18-124 18" stroke="${C.nuit}" stroke-width="4"/><path d="M-20-2Q-52-46-48-100Q-34-92-28-104Q-18-90-6-98Q-2-84 8-86Q32-40 34 0Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="3"/><path d="M-48-100Q-34-92-28-104Q-18-90-6-98Q-2-84 8-86L14-68Q-20-66-47-76Z" fill="${C.nuit}"/>
+      <path d="M-56 2Q-10-18 40-6Q70-10 100-28L106-20Q74 8 40 12Q-10 24-56 2Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="3"/><path d="M104-30L134-34L108-20Z" fill="${C.nuit}"/><circle cx="101" cy="-27" r="6" fill="${C.rouge}"/>`)).join("")}</g>`,
+
+  "ki-ken-tai": (id) => `${fond(id, C.eau, C.papier)}<g stroke="${C.nuit}" stroke-width="4"><circle class="a-fin" cx="200" cy="174" r="98" fill="${C.rouge}" fill-opacity=".8"/><circle class="a-fin" cx="130" cy="304" r="98" fill="${C.bleu}" fill-opacity=".8"/><circle class="a-fin" cx="270" cy="304" r="98" fill="${C.paille}" fill-opacity=".8"/></g>
+    ${place(200, 190, .72, `<path d="M0 0Q-42-20-32-66Q-24-98-4-142Q2-108 24-80Q46-34 0 0Z" fill="${C.blanc}"/>`)}<g transform="translate(108 338) rotate(-62) scale(.62)">${sabre(150)}</g>
+    <g fill="${C.nuit}"><circle cx="302" cy="276" r="15"/><path d="M276 312Q280 294 302 294Q324 294 328 312L336 366H268Z"/></g><circle class="a-fin a-tard" cx="200" cy="262" r="15" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="4"/>`,
+
+  kata: (id) => `<rect width="400" height="480" fill="${C.papier}"/><g fill="none" stroke="${C.brume}" stroke-width="5">${repete(17, (i) => `<path d="M-10 ${i * 30 + 8}Q100 ${i * 30 - 20} 200 ${i * 30 + 8}T410 ${i * 30 + 8}"/>`)}</g>
+    <path d="M-10-10H130Q120 60 50 70Q10 70-10 110ZM410 490H270Q280 420 340 410Q390 400 410 360Z" fill="${C.mousse}"/>
+    ${[[96, 420, 62, 30], [200, 364, 56, 27], [276, 292, 50, 24], [226, 222, 46, 22], [140, 176, 42, 20], [186, 118, 36, 17], [254, 78, 32, 14]].map(([x, y, a, b], i) => `<g class="a-pierre" style="animation-delay:${(.3 + i * .25).toFixed(2)}s"><ellipse cx="${x}" cy="${y + 7}" rx="${a}" ry="${b}" fill="${C.nuit}"/><ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${i ? C.bleu : C.rouge}"/></g>`).join("")}`,
+
+  tanren: (id) => `<rect width="400" height="480" fill="${C.nuit}"/><path d="M0 480V330Q60 280 90 340Q120 400 70 480Z" fill="${C.rouge}"/><path d="M0 480V380Q40 350 54 400Q64 440 40 480Z" fill="${C.paille}"/>
+    <path d="M96 326H330Q316 366 262 368V410H300V446H140V410H178V368Q110 366 96 326Z" fill="${C.bleu}" stroke="${C.eau}" stroke-width="3"/><path d="M54 316L330 300L356 308L330 324L54 328Z" fill="${C.rouge}"/><path d="M110 316L300 306V318L110 324Z" fill="${C.paille}"/>
+    <g class="a-marteler"><path d="M230 240L410 196V216L230 262Z" fill="${C.ombre}"/><rect x="186" y="206" width="58" height="96" rx="5" fill="${C.eau}" stroke="${C.blanc}" stroke-width="3"/></g>
+    <g class="a-gicler" fill="none" stroke="${C.paille}" stroke-width="6" stroke-linecap="round"><path d="M180 288L132 246M166 298L96 278M262 286L318 236M276 296L350 270M162 268L142 214"/></g>`,
+
+  tameshigiri: (id) => `${fond(id, C.indigo, C.brume)}<rect y="424" width="400" height="56" fill="${C.nuit}"/><path d="M96 412H272V432H96Z" fill="${C.ombre}"/>
+    <path d="M154 416V262L214 226V416Z" fill="${C.mousse}" stroke="${C.nuit}" stroke-width="4"/><path d="M150 340H218" stroke="${C.nuit}" stroke-width="6"/><ellipse cx="184" cy="244" rx="35" ry="11" transform="rotate(-31 184 244)" fill="${C.papier}" stroke="${C.nuit}" stroke-width="4"/>
+    <g class="a-basculer"><g transform="translate(20 -22) rotate(17 184 220)"><path d="M154 244V40H214V208Z" fill="${C.mousse}" stroke="${C.nuit}" stroke-width="4"/><path d="M150 130H218" stroke="${C.nuit}" stroke-width="6"/><path d="M154 100Q110 90 84 52Q134 56 154 84Z" fill="${C.mousse}" stroke="${C.nuit}" stroke-width="3"/></g></g>
+    <path class="a-trait" pathLength="1" d="M322 149L30 324" stroke="${C.rouge}" stroke-width="8" stroke-linecap="round"/><path class="a-fin" d="M12 336L30 304L48 332Z" fill="${C.rouge}"/>`,
+
+  shisei: (id) => `${fond(id, C.eau, C.papier)}${bambou(36, 26, C.brume)}${bambou(84, 18, C.brume)}${bambou(322, 28, C.brume)}<rect y="438" width="400" height="42" fill="${C.mousse}"/>${sabreCeinture()}${jambes()}${buste()}${manche("M184 212Q172 262 192 312")}<circle cx="195" cy="328" r="12" fill="${C.peau}"/>
+    <path class="a-trait" pathLength="1" d="M200 30V446" stroke="${C.rouge}" stroke-width="7"/><circle cx="200" cy="30" r="9" fill="${C.rouge}"/>`,
+
+  ki: (id) => `${fond(id, C.nuit, C.indigo)}<g fill="none" stroke="${C.papier}" stroke-width="13" stroke-linecap="round"><path class="a-trait" pathLength="1" d="M136 240Q96 200 136 160T132 80"/><path class="a-trait" pathLength="1" d="M200 226Q160 176 202 134T196 40"/><path class="a-trait" pathLength="1" d="M264 240Q224 200 264 160T262 96"/></g>
+    <rect y="426" width="400" height="54" fill="${C.ombre}"/><path d="M88 312Q100 262 146 264Q166 240 204 246Q244 238 262 264Q304 266 312 312Z" fill="${C.blanc}"/><g stroke="${C.brume}" stroke-width="5" stroke-linecap="round"><path d="M140 284l10 5M180 268l10-4M220 286l11 2M256 280l8-6M196 296l10 2M116 302l9-3M280 300l9 3"/></g>
+    <path d="M66 306H334Q328 396 246 416V432H154V416Q72 396 66 306Z" fill="${C.rouge}" stroke="${C.nuit}" stroke-width="4"/><path d="M72 332H328" stroke="${C.paille}" stroke-width="5"/>`,
+
+  "muga-mushin": () => `<rect width="400" height="480" fill="${C.papier}"/><path class="a-trait a-lent" pathLength="1" d="M150 386A140 140 0 1 1 226 392" fill="none" stroke="${C.nuit}" stroke-width="32" stroke-linecap="round"/><path class="a-fin a-tard" d="M226 392Q196 396 172 388" fill="none" stroke="${C.nuit}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M326 420H354V448H326Z" fill="${C.rouge}"/><circle cx="340" cy="434" r="7" fill="none" stroke="${C.papier}" stroke-width="2.5"/>`,
 };
 
 /** `titre` décrit l'image aux lecteurs d'écran ; vide = image décorative. */
