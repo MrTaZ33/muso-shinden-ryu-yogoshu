@@ -32,11 +32,11 @@ export function monterGeste(scene, barre, liste, geste, titre) {
       <button type="button" data-a="lire" class="lire"></button>
       <button type="button" data-a="apres" aria-label="Étape suivante">›</button>
       <button type="button" data-a="ralenti" aria-pressed="false">Ralenti</button>
-    </div>
-    <div class="commandes vues">
+      <details><summary>Vue</summary><div class="vues">
       <button type="button" data-vue="${VUES.profil}">Profil</button><button type="button" data-vue="${VUES.face}">Face</button><button type="button" data-vue="90">Dos</button>
       <button type="button" data-vue="dessus">Dessus</button><button type="button" data-a="moins" aria-label="Éloigner">−</button><button type="button" data-a="plus" aria-label="Rapprocher">+</button>
       <button type="button" data-a="dessin" aria-pressed="false">Dessin à plat</button>
+      </div></details>
     </div>`;
   const bouton = (a) => barre.querySelector(`[data-a=${a}]`);
   const etapes = () => geste.versions[version].etapes;

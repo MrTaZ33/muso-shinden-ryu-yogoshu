@@ -13,11 +13,10 @@
 </head>
 <body>
 <a class="evitement" href="#contenu" onclick="event.preventDefault();document.querySelector('h1').focus()">Aller au contenu</a>
-<nav class="nav" aria-label="Principale">
-  <a class="logo" href="#/" aria-label="Muso Shinden Ryu, accueil"><svg viewBox="96 96 332 320" aria-hidden="true"><circle cx="256" cy="256" r="150" fill="#E0563D"/><path d="M96 138Q270 206 424 372Q250 254 96 138Z" fill="#F7F7F0"/></svg><span>Muso Shinden Ryu</span></a>
-  <a href="#/">Glossaire</a>
-  <a href="#/memoire">Tu t’en souviens ?</a>
-</nav>
+<header class="entete">
+  <a class="logo" href="#/" aria-label="Muso Shinden Ryu, accueil"><svg viewBox="96 96 332 320" aria-hidden="true"><circle cx="256" cy="256" r="150" fill="#D8432A"/><path d="M96 138Q270 206 424 372Q250 254 96 138Z" fill="#F7F7F0"/></svg><span>Muso Shinden Ryu</span></a>
+  <nav aria-label="Principale"><a href="#/">Rubriques</a><a href="#/alpha">De A à Z</a></nav>
+</header>
 <main id="contenu"><noscript>Active JavaScript pour voir le glossaire.</noscript></main>
 <script type="module" src="js/app.js"></script>
 </body>

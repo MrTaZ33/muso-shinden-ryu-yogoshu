@@ -5,7 +5,9 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 ## Décisions prises avec l'utilisateur (ne pas les rouvrir sans lui)
 
 - L'accueil est le glossaire, par rubrique ou de A à Z, avec recherche. **Plus de mot du jour ni de progression** (abandonnés à sa demande). Pas de quiz noté, pas de score, pas de série de jours.
-- « Tu t'en souviens ? » : écran à part, une image au hasard sans son nom. `dessin` ne doit donc jamais contenir le nom du mot.
+- « Tu t'en souviens ? » (une image au hasard sans son nom) est retiré à sa demande : ne pas le remettre. `dessin` ne nomme toujours pas le mot, son titre le donne déjà.
+- Refonte « estampe » validée sur maquette le 2026-12-31 : accueil en paravent (rangs de 4 puis 3), thème clair ou sombre selon l'appareil, vues 3D dans le panneau « Vue ». **Lire `DESIGN.md` avant de toucher à l'interface ou aux textes.**
+- Katas dans l'ordre de l'école et numérotés (`SERIES`), mots cités cliquables, précédent et suivant en bas de fiche, recherche aussi dans les définitions.
 - But : une fiche complète pour chacun des 194 mots (prononciation, kanji décomposés, définition, dessin). Un dessin par mot qui n'est pas un geste.
 - Mots de geste : personnage articulé (`js/figure.js`) qui exécute l'action exacte, lecture, ralenti, étape par étape. Affiché en vraie 3D (choix validé sur Seiza le 2026-12-30), qu'on tourne et agrandit ; le dessin à plat reste en comparaison et en secours. Le bloc sous l'animation garde une hauteur fixe. L'image de mémoire passe plus bas dans la fiche.
 - Katas : image du nom, plus une animation. **Shoden : les douze katas en entier**, du départ au rengainé (demande du 2026-12-30), d'après l'Iai tokuhon de 1934 (https://rickardvh.github.io/budo-notes/iaido/msr/shoden.html). Chuden et Okuden : le geste clé seulement.
@@ -16,12 +18,13 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - Chaque fiche porte « À vérifier » tant que le professeur ne l'a pas relue (`verifie: true` seulement sur demande de l'utilisateur).
 - Sans compte, sans serveur, sans notification, sans mesure d'audience, sans rien enregistrer.
 - Audio : voix japonaise de l'appareil, à partir des kana.
-- Style estampe épurée : indigo et vermillon sur papier. Notions abstraites : scène ou métaphore.
+- Style estampe épurée : indigo et vermillon sur papier (`DESIGN.md`). Notions abstraites : scène ou métaphore.
 - Hébergement : GitHub Pages, branche `main` (tout push met le site public à jour). Publié avant la relecture par le professeur, à la demande de l'utilisateur.
 
 ## Organisation
 
-- `js/mots.js` : contenu. Tout le glossaire de la FEI y est, en mot principal ou en voisin
+- `DESIGN.md` : règles visuelles et ton des textes
+- `js/mots.js` : contenu, rubriques de l'accueil (`RUBRIQUES`) et ordre des katas (`SERIES`). Tout le glossaire de la FEI y est, en mot principal ou en voisin
 - `js/dessins.js` : une fonction SVG par mot, repère 400 × 480, coin haut droit libre pour le cartouche
 - `js/glossaire.js` : logique pure, testée
 - `js/figure.js` : corps en 3D projeté à plat ; `js/poses.js` : poses (`K(jambes, lame, options)` assemble une pose au sabre) ; `js/gestes.js`, `gestes-sabre.js`, `gestes-katas.js` : étapes ; `js/lecteur.js` : commandes
@@ -44,4 +47,4 @@ Compléter un voisin : ajouter `kana`, `dire`, `morceaux`, `definition` et `dess
 
 - `npm run dev` : http://localhost:4173
 - `npm test`
-- `npx skills install` : réinstalle les skills listés dans `skills-lock.json` (`frontend-design`, `accessibility-engineering`), non versionnés
+- `npx skills install` : réinstalle les skills listés dans `skills-lock.json` (`frontend-design`, `accessibility-engineering`, `better-typography`, `humanizer`, `ui-ux-pro-max`, `unslop`, `unslop-ui`), non versionnés

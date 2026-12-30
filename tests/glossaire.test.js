@@ -1,18 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { MOTS } from "../js/mots.js";
+import { MOTS, RUBRIQUES, SERIES } from "../js/mots.js";
 import { DESSINS } from "../js/dessins.js";
-import { aplatir, chercher, grouper } from "../js/glossaire.js";
+import { aplatir, chercher, chercherDefinitions, citations, parLettre, sections } from "../js/glossaire.js";
 import { GESTES } from "../js/gestes.js";
 import { melanger, squelette } from "../js/figure.js";
 
 test("le glossaire se range par rubrique ou de A à Z sans perdre de mot", () => {
-  const e = aplatir(MOTS), alpha = grouper(e, "alpha"), rubriques = grouper(e, "rubrique");
-  for (const g of [alpha, rubriques]) assert.equal(g.flatMap(([, l]) => l).length, e.length);
-  const lettres = alpha.map(([l]) => l);
+  const e = aplatir(MOTS), pages = (l) => l.map((t) => t.page).sort();
+  const alpha = parLettre(e), lettres = alpha.map(([l]) => l);
+  assert.deepEqual(pages(alpha.flatMap(([, l]) => l)), pages(e));
   assert.deepEqual(lettres, [...lettres].sort());
-  assert.equal(rubriques[0][0], "Saluts et ordres");
+  assert.deepEqual(pages(RUBRIQUES.flatMap((r) => sections(e, r.nom, SERIES)).flatMap((s) => s.termes)), pages(e));
+  for (const r of RUBRIQUES) assert.ok(e.some((t) => t.page === r.image), `image de ${r.nom}`);
+});
+
+test("les katas suivent l'ordre de l'école, comme le disent leurs fiches", () => {
+  const rangs = ["premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième"];
+  for (const nom of Object.keys(SERIES)) for (const { termes } of sections(aplatir(MOTS), nom, SERIES)) termes.forEach((t, i) => {
+    assert.equal(parseInt(t.numero), i + 1, t.page);
+    const dit = rangs.indexOf(t.definition.toLowerCase().match(/(\S+) kata/)?.[1]);
+    if (dit >= 0) assert.equal(dit, i, `${t.page} : la fiche et l'ordre se contredisent`);
+  });
+});
+
+test("une définition renvoie aux autres mots qu'elle cite", () => {
+  const e = aplatir(MOTS), liens = (page) => citations(e.find((t) => t.page === page), e).filter((c) => c.page).map((c) => c.page);
+  assert.ok(liens("zarei").includes("seiza"));
+  assert.deepEqual(liens("ushiro"), ["gonosen"]);
+  assert.deepEqual(liens("dame"), [], "le jeu de go n'est pas le chiffre cinq");
+  for (const t of e) {
+    assert.equal(citations(t, e).map((c) => c.texte).join(""), t.definition, "le texte ne change pas");
+    assert.ok(!liens(t.page).includes(t.page) && !liens(t.page).includes("kata"));
+  }
 });
 
 test("les gestes respectent le corps : longueurs constantes, rien sous le sol", () => {
@@ -67,6 +88,10 @@ test("la recherche tolère accents, tirets et orthographe du glossaire", () => {
   assert.ok(trouve("vague").includes("Iwanami"));
   assert.ok(trouve("岩浪").includes("Iwanami"));
   assert.equal(trouve("zzz").length, 0);
+  const definitions = (q) => chercherDefinitions(e, q).map((x) => x.romaji);
+  assert.ok(definitions("Fourreau").length > 3);
+  assert.equal(chercherDefinitions([{ definition: "Il regarde." }], "garde").length, 0);
+  assert.equal(chercherDefinitions(e, " ").length, 0);
 });
 
 test("chaque mot est complet et son dessin ne trahit pas son nom", () => {

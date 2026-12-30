@@ -1,15 +1,17 @@
-import { MOTS, SOURCE } from "./mots.js";
+import { MOTS, RUBRIQUES, SERIES, SOURCE } from "./mots.js";
 import { DESSINS, dessiner } from "./dessins.js";
+import { dessinerFigure } from "./figure.js";
 import { GESTES } from "./gestes.js";
 import { monterGeste, vignette } from "./lecteur.js";
-import { aplatir, chercher, grouper } from "./glossaire.js";
+import { aplatir, chercher, chercherDefinitions, citations, normaliser, parLettre, sections } from "./glossaire.js";
 
 const NOM = "Muso Shinden Ryu no Yôgoshû";
 const vue = document.querySelector("main");
 const TERMES = aplatir(MOTS);
-const COMPLETS = TERMES.filter((t) => t.definition);
-// Le dessin d'abord : dans une liste, les gestes se ressemblent trop.
-const image = (t, titre = t.dessin) => (DESSINS[t.page] ? dessiner(t, titre) : vignette(GESTES[t.page], titre));
+const trouver = (page) => TERMES.find((t) => t.page === page);
+const adresse = (rubrique) => `#/rubrique/${normaliser(rubrique)}`;
+// Le dessin d'abord : dans une série, les gestes se ressemblent trop.
+const image = (t) => (DESSINS[t.page] ? dessiner(t, "") : vignette(GESTES[t.page], ""));
 
 /* --- Prononciation : voix japonaise de l'appareil --- */
 const synthese = window.speechSynthesis;
@@ -19,7 +21,7 @@ synthese?.getVoices(); // certains navigateurs ne chargent la liste qu'au premie
 function ecouter(mot, sortie) {
   const voix = voixJaponaise();
   if (!voix) {
-    sortie.textContent = "Cet appareil n’a pas de voix japonaise. Tu peux en ajouter une dans ses réglages de synthèse vocale. En attendant, fie-toi à la prononciation écrite.";
+    sortie.textContent = "Cet appareil n’a pas de voix japonaise. Tu peux en ajouter une dans ses réglages de synthèse vocale. En attendant, lis la prononciation écrite.";
     return;
   }
   sortie.textContent = "";
@@ -31,163 +33,179 @@ function ecouter(mot, sortie) {
   synthese.speak(parole);
 }
 
-/* --- Vues --- */
-function fiche(mot) {
-  const geste = GESTES[mot.page], famille = TERMES.filter((t) => t.id === mot.id && t !== mot);
+/* --- Éléments communs --- */
+const recherche = () => `<form class="recherche" role="search"><label for="q">Chercher un mot japonais ou français</label>
+  <div><input id="q" type="search" placeholder="seiza, salut, 礼" autocomplete="off" spellcheck="false">
+  <button type="submit" aria-label="Chercher"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6.5 6.5"/></svg></button></div></form>`;
+
+/** Une estampe de la série. Le cartouche passe à gauche sur un geste, pour ne pas cacher la lame. */
+const estampe = (t) => `<li><a href="#/mot/${t.page}">
+  <span class="feuille">${image(t)}<span class="cartouche${DESSINS[t.page] ? "" : " gauche"}" lang="ja">${t.kanji}</span></span>
+  <strong>${t.numero ? `<span class="numero">${t.numero}</span> ` : ""}${t.romaji}</strong><span class="def">${t.sens}</span></a></li>`;
+const estampes = (termes) => `<ul class="estampes">${termes.map(estampe).join("")}</ul>`;
+
+/* --- Accueil --- */
+/** Le soleil du logo, tranché, derrière un pratiquant. */
+const soleil = () => `<svg class="soleil" viewBox="0 0 600 600" aria-hidden="true">
+  <defs><clipPath id="soleil-haut"><path d="M0-40H640V470L0 90Z"/></clipPath><clipPath id="soleil-bas"><path d="M0 104L640 484V640H0Z"/></clipPath></defs>
+  <g class="haut"><circle cx="300" cy="300" r="225" fill="#C22F17" clip-path="url(#soleil-haut)" transform="translate(7 -9)"/></g>
+  <g class="bas"><circle cx="300" cy="300" r="225" fill="#C22F17" clip-path="url(#soleil-bas)" transform="translate(-7 9)"/></g>
+  <path d="M-1600 600C-900 470-300 530 300 534S900 600 1600 520V680H-1600Z" fill="#14263F"/>
+  <g transform="translate(262 556) scale(1.42) translate(-208 -412)">${dessinerFigure(GESTES.kesagiri.cle)}</g></svg>`;
+
+function accueil() {
+  vue.innerHTML = `
+    <section class="scene">
+      <div class="scene-texte">
+        <h1 tabindex="-1">${NOM}</h1>
+        <p>Les mots et les katas du iaidô, avec leurs kanji, leur sens et le geste en mouvement.</p>
+        ${recherche()}
+      </div>
+      ${soleil()}<span class="verticale" lang="ja" aria-hidden="true">夢想神伝流</span>
+    </section>
+    <nav class="paravent" aria-label="Rubriques">
+      ${RUBRIQUES.map((r) => `<a class="panneau" href="${adresse(r.nom)}">
+        <span class="feuille">${image(trouver(r.image))}<span class="signe" lang="ja" aria-hidden="true">${r.signe}</span></span>
+        <span class="nom">${r.nom}</span><span class="contenu">${r.contenu}</span></a>`).join("")}
+    </nav>
+    <footer class="pied">
+      <p class="installer">Une fois ouvert, le site marche aussi sans réseau. Pour l’avoir parmi tes applications, ouvre le menu du navigateur et choisis « Ajouter à l’écran d’accueil », ou « Installer » sur ordinateur.</p>
+      <p>D’après le <a href="${SOURCE.url}" target="_blank" rel="noopener">${SOURCE.nom}</a>. Définitions reformulées, en attente de relecture par un professeur.</p>
+    </footer>`;
+  vue.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    location.hash = `#/alpha/${encodeURIComponent(vue.querySelector("input").value)}`;
+  };
+  return "Accueil";
+}
+
+/* --- Une rubrique --- */
+function rubrique(id) {
+  const r = RUBRIQUES.find((x) => normaliser(x.nom) === id);
+  if (!r) return accueil();
+  vue.innerHTML = `
+    <nav class="bandeau" aria-label="Rubriques">${RUBRIQUES.map((x) => `<a href="${adresse(x.nom)}"${x === r ? ' aria-current="page"' : ""}>${x.nom}</a>`).join("")}</nav>
+    <div class="serie">
+      <header class="serie-titre"><span lang="ja" aria-hidden="true">${r.signe}</span><div><h1 tabindex="-1">${r.nom}</h1><p>${r.contenu}</p></div></header>
+      ${sections(TERMES, r.nom, SERIES).map(({ titre, termes }) => `<section>${titre ? `<h2>${titre}</h2>` : ""}${estampes(termes)}</section>`).join("")}
+    </div>`;
+  const bandeau = vue.querySelector(".bandeau"), actif = bandeau.querySelector("[aria-current]");
+  bandeau.scrollLeft = actif.offsetLeft - (bandeau.clientWidth - actif.offsetWidth) / 2;
+  return r.nom;
+}
+
+/* --- Fiche d'un mot --- */
+function fiche(id) {
+  const mot = trouver(id);
+  if (!mot) return accueil();
+  const geste = GESTES[id], famille = TERMES.filter((t) => t.id === mot.id && t.page !== id);
+  const suite = sections(TERMES, mot.rubrique, SERIES).flatMap((s) => s.termes), rang = suite.findIndex((t) => t.page === id);
+  const { numero, serie } = suite[rang];
+  const vers = (t, sens) => (t ? `<a class="${sens}" rel="${sens}" href="#/mot/${t.page}"><span>${sens === "prev" ? "Précédent" : "Suivant"}</span><strong>${t.romaji}</strong></a>` : "");
+  const definition = citations(mot, TERMES).map((c) => (c.page ? `<a href="#/mot/${c.page}">${c.texte}</a>` : c.texte)).join("");
+
   vue.innerHTML = `
     <article class="fiche">
       <div class="visuel">
-        <div class="estampe estampe-principale">
-          <div class="image anime">${geste ? "" : dessiner(mot)}</div>
-          <span class="cartouche" lang="ja" aria-hidden="true">${mot.kanji}</span>
-          ${geste ? "" : `<button class="rejouer" type="button">Rejouer</button>`}
-        </div>
-        ${geste ? `<div class="barre"></div>` : ""}
+        <div class="image anime">${geste ? "" : dessiner(mot)}</div>
+        ${geste ? `<div class="barre"></div>` : `<button class="rejouer" type="button">Rejouer</button>`}
       </div>
-      <div class="contenu">
-        <p class="rubrique">${mot.rubrique}</p>
-        <h1 class="nom" tabindex="-1">${mot.romaji}</h1>
+      <div class="texte">
+        <p class="retour"><a href="${adresse(mot.rubrique)}">${mot.rubrique}</a>${numero ? `<span>${serie || "Kata"} ${numero}</span>` : ""}</p>
+        <h1 tabindex="-1">${mot.romaji}</h1>
         <p class="sens">${mot.sens}</p>
-        <div class="ecoute">
-          <button class="bouton" type="button" data-ecouter>Écouter</button>
-          <span>Se dit « ${mot.dire} »</span>
-          <p class="etat" role="status"></p>
-        </div>
-        <p>${mot.definition}</p>
-        <ul class="morceaux" aria-label="Sens de chaque partie du mot">
+        <div class="ecoute"><button class="bouton" type="button" data-ecouter>Écouter</button><span>Se dit « ${mot.dire} »</span><p class="etat" role="status"></p></div>
+        <p class="definition">${definition}</p>
+        <ul class="kanji" style="--n:${mot.kanji.length}" aria-label="Sens de chaque partie du mot">
           ${mot.morceaux.map(([k, s]) => `<li><b lang="ja">${k}</b><span>${s}</span></li>`).join("")}
         </ul>
-        ${geste ? `<section class="geste"></section>` : ""}
-        ${geste && DESSINS[mot.page] ? `<section class="souvenir"><h2>Pour t’en souvenir</h2><div class="estampe">${dessiner(mot, "")}</div><p>${mot.dessin}</p></section>` : ""}
-        <section>
-          <h2>Les mots voisins</h2>
-          <ul class="voisins">
-            ${famille.map((v) => `<li><a href="#/mot/${v.page}">${v.romaji}</a> <span lang="ja">${v.kanji}</span><p>${v.sens}</p></li>`).join("")}
-          </ul>
-        </section>
-        ${blocSource(mot)}
+        <div class="suite">
+          ${geste ? `<section class="geste"></section>` : ""}
+          ${geste && DESSINS[id] ? `<section class="souvenir"><h2>Pour t’en souvenir</h2>${dessiner(mot, "")}<p>${mot.dessin}</p></section>` : ""}
+          <section><h2>Les mots voisins</h2>${estampes(famille)}</section>
+          <p class="note">${mot.verifie ? "" : "Cette fiche n’a pas encore été relue par un professeur. "}D’après le <a href="${SOURCE.url}" target="_blank" rel="noopener">${SOURCE.nom}</a>, définition reformulée.</p>
+          <nav class="parcours" aria-label="${mot.rubrique}">${vers(suite[rang - 1], "prev")}${vers(suite[rang + 1], "next")}</nav>
+        </div>
       </div>
     </article>`;
 
   const cadre = vue.querySelector(".image");
-  if (geste) {
-    monterGeste(cadre, vue.querySelector(".barre"), vue.querySelector(".geste"), geste, mot.romaji);
-  } else {
-    vue.querySelector(".rejouer").onclick = () => { cadre.innerHTML = dessiner(mot); }; // un nouveau SVG relance les animations
-  }
+  if (geste) monterGeste(cadre, vue.querySelector(".barre"), vue.querySelector(".geste"), geste, mot.romaji);
+  else vue.querySelector(".rejouer").onclick = () => { cadre.innerHTML = dessiner(mot); }; // un nouveau SVG relance les animations
   vue.querySelector("[data-ecouter]").onclick = () => ecouter(mot, vue.querySelector(".etat"));
+  return mot.romaji;
 }
 
-function blocSource(mot) {
-  return `<section class="source">
-      ${mot.verifie ? "" : `<p class="averif"><strong>À vérifier.</strong> Cette fiche n’a pas encore été relue par un professeur.</p>`}
-      <p>D’après le <a href="${SOURCE.url}" target="_blank" rel="noopener">${SOURCE.nom}</a>. Définitions reformulées.</p>
-    </section>`;
-}
+/* --- De A à Z, et résultats de recherche --- */
+const groupe = ([titre, termes]) => `<section class="groupe"><h2 tabindex="-1">${titre}</h2><ul>${termes.map((t) => `<li><a href="#/mot/${t.page}"><strong>${t.romaji}</strong><span lang="ja">${t.kanji}</span><span class="def">${t.sens}</span></a></li>`).join("")}</ul></section>`;
 
-/** Page courte d'un mot dont la fiche n'est pas encore rédigée : la famille de mots qui aide à le retenir. */
-function voisin(terme) {
-  const famille = TERMES.filter((t) => t.id === terme.id && t !== terme);
-  vue.innerHTML = `<div class="glossaire">
-    <p class="rubrique">${terme.rubrique}</p>
-    <h1 class="nom" tabindex="-1">${terme.romaji}</h1>
-    <p class="kanji" lang="ja">${terme.kanji}</p>
-    <p class="sens">${terme.sens}</p>
-    <h2>À retenir avec</h2>
-    <ul class="liste">${famille.map(ligne).join("")}</ul>
-    ${blocSource(MOTS.find((m) => m.id === terme.id))}
-  </div>`;
-}
-
-/** Un dessin au hasard, sans son nom. Ni score ni suivi. */
-let dernier = null;
-function memoire() {
-  const choix = COMPLETS.filter((m) => m !== dernier);
-  const mot = dernier = choix[Math.floor(Math.random() * choix.length)];
-  vue.innerHTML = `<div class="memoire">
-    <h1 tabindex="-1">Tu t’en souviens ?</h1>
-    <div class="estampe anime">${image(mot)}</div>
-    <div class="reponse"><button class="bouton" type="button" data-reveler>Voir le mot</button></div>
-  </div>`;
-  vue.querySelector("[data-reveler]").onclick = () => {
-    const reponse = vue.querySelector(".reponse");
-    reponse.innerHTML = `<p class="nom" tabindex="-1">${mot.romaji} <span lang="ja">${mot.kanji}</span></p><p class="sens">${mot.sens}</p>
-      <p><a href="#/mot/${mot.page}">Voir la fiche</a></p><button class="bouton" type="button">Une autre image</button>`;
-    reponse.querySelector("button").onclick = () => { memoire(); vue.querySelector("h1").focus(); };
-    reponse.querySelector(".nom").focus();
+function resultats(requete) {
+  const noms = chercher(TERMES, requete), definitions = chercherDefinitions(TERMES, requete).filter((t) => !noms.includes(t));
+  const total = noms.length + definitions.length;
+  return {
+    etat: total ? `${total} ${total > 1 ? "mots trouvés" : "mot trouvé"}` : "Aucun mot trouvé. Essaie une autre orthographe ou un mot français.",
+    groupes: [["Dans le nom ou le sens", noms], ["Dans la définition", definitions]].filter(([, termes]) => termes.length),
   };
-  return "Tu t’en souviens ?";
 }
 
-let tri = "rubrique", requete = ""; // gardés en mémoire pour retrouver la liste en revenant d'une fiche
-function glossaire() {
-  vue.innerHTML = `<div class="glossaire">
-    <header><p class="titre-ja" lang="ja" aria-hidden="true">夢想神伝流の用語集</p><h1 tabindex="-1">${NOM}</h1><p>Glossaire illustré du iaidô</p></header>
-    <div class="outils">
-      <div class="recherche"><label for="q">Chercher un mot japonais ou français</label><input id="q" type="search" autocomplete="off" spellcheck="false"></div>
-      <div class="choix" role="group" aria-label="Classer les mots"><button type="button" data-tri="rubrique">Par rubrique</button><button type="button" data-tri="alpha">De A à Z</button></div>
-    </div>
-    <nav class="sommaire" aria-label="Aller à"></nav>
-    <p role="status"></p><div class="resultats"></div></div>`;
-  const champ = vue.querySelector("input");
-  champ.value = requete;
+function alpha(requete = "") {
+  vue.innerHTML = `<div class="alpha"><h1 tabindex="-1">De A à Z</h1>${recherche()}<div class="lettres" role="group" aria-label="Aller à la lettre"></div><p role="status"></p><div class="resultats"></div></div>`;
+  const champ = vue.querySelector("input"), lettres = vue.querySelector(".lettres"), liste = vue.querySelector(".resultats");
   const montrer = () => {
-    requete = champ.value;
-    const trouves = chercher(TERMES, requete), groupes = grouper(trouves, tri);
-    vue.querySelector("[role=status]").textContent = trouves.length
-      ? `${trouves.length} ${trouves.length > 1 ? "mots" : "mot"}`
-      : "Aucun mot trouvé. Essaie une autre orthographe ou un mot français.";
-    vue.querySelectorAll("[data-tri]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tri === tri));
-    vue.querySelector(".sommaire").innerHTML = groupes.length > 1 ? groupes.map(([titre]) => `<button type="button">${titre}</button>`).join("") : "";
-    vue.querySelector(".resultats").innerHTML = groupes.map(([titre, termes]) => `<section><h2 tabindex="-1">${titre}</h2><ul class="liste">${termes.map(ligne).join("")}</ul></section>`).join("");
-    const titres = vue.querySelectorAll(".resultats h2");
-    vue.querySelectorAll(".sommaire button").forEach((b, i) => { b.onclick = () => { titres[i].scrollIntoView(); titres[i].focus({ preventScroll: true }); }; });
+    const cherche = champ.value.trim() !== "";
+    const { etat, groupes } = cherche ? resultats(champ.value) : { etat: "", groupes: parLettre(TERMES) };
+    vue.querySelector("[role=status]").textContent = etat;
+    lettres.innerHTML = cherche ? "" : groupes.map(([l]) => `<button type="button">${l}</button>`).join("");
+    liste.classList.toggle("trouves", cherche);
+    liste.innerHTML = groupes.map(groupe).join("");
+    const titres = liste.querySelectorAll("h2");
+    lettres.querySelectorAll("button").forEach((b, i) => { b.onclick = () => { titres[i].scrollIntoView(); titres[i].focus({ preventScroll: true }); }; });
   };
-  vue.querySelectorAll("[data-tri]").forEach((b) => { b.onclick = () => { tri = b.dataset.tri; montrer(); }; });
-  champ.oninput = montrer;
+  champ.value = new URLSearchParams(`q=${requete}`).get("q"); // décode sans jamais lever d'erreur
+  champ.oninput = () => {
+    montrer();
+    history.replaceState(null, "", `#/alpha/${encodeURIComponent(champ.value)}`); // la recherche survit à un retour ou à un rechargement
+    courante = location.hash;
+  };
+  vue.querySelector("form").onsubmit = (e) => e.preventDefault(); // la liste se filtre pendant la frappe
   montrer();
-  return "Glossaire";
-}
-
-function ligne(t) {
-  const vue = t.definition ? `<div class="estampe">${image(t, "")}</div>` : "";
-  return `<li><a href="#/mot/${t.page}">${vue}<span class="${t.definition ? "" : "court"}"><strong>${t.romaji}</strong><span lang="ja">${t.kanji}</span><span class="def">${t.sens}</span></span></a></li>`;
+  return "De A à Z";
 }
 
 /* --- Routage --- */
-let premier = true, surListe = false, hauteur = 0, ouvert = null; // hauteur de la liste et mot ouvert, pour y revenir au même endroit
-history.scrollRestoration = "manual"; // sinon le navigateur défile avant que la liste soit réaffichée
+const VUES = { rubrique, mot: fiche, alpha };
+const quittees = new Map(); // adresse quittée : hauteur et lien suivi, pour y revenir au même endroit
+let courante = null, parLien = false;
+history.scrollRestoration = "manual"; // sinon le navigateur défile avant que la page soit réaffichée
 addEventListener("pagehide", () => { history.scrollRestoration = "auto"; }); // au rechargement, c'est lui qui s'en charge
 addEventListener("pageshow", () => { history.scrollRestoration = "manual"; });
+
 function afficher() {
   synthese?.cancel();
-  const [, page, id] = location.hash.split("/");
-  if (surListe) { hauteur = scrollY; ouvert = page === "mot" ? id : null; }
-  const terme = page === "mot" && TERMES.find((t) => t.page === id);
-  let titre;
-  if (terme) { (terme.definition ? fiche : voisin)(terme); titre = terme.romaji; }
-  else if (page === "memoire") titre = memoire();
-  else titre = glossaire();
-  surListe = !terme && page !== "memoire";
-  document.title = `${titre} – ${NOM}`;
-  const actif = page === "memoire" ? "#/memoire" : "#/";
-  for (const a of document.querySelectorAll(".nav a:not(.logo)")) a.toggleAttribute("aria-current", a.getAttribute("href") === actif);
-  document.querySelector(".nav [aria-current]").setAttribute("aria-current", "page");
-  if (!premier) {
-    scrollTo(0, surListe ? hauteur : 0);
-    const lien = surListe && ouvert && vue.querySelector(`.liste a[href="#/mot/${CSS.escape(ouvert)}"]`);
-    (lien || vue.querySelector("h1")).focus({ preventScroll: true });
+  const premiere = courante === null, retour = parLien ? null : quittees.get(location.hash);
+  if (!premiere) quittees.set(courante, { hauteur: scrollY, lien: location.hash });
+  courante = location.hash;
+  parLien = false;
+
+  const [, page, id] = courante.split("/");
+  const titre = (VUES[page] ?? accueil)(id);
+  document.title = titre === "Accueil" ? NOM : `${titre} – ${NOM}`;
+  for (const a of document.querySelectorAll(".entete nav a")) {
+    if (a.getAttribute("href") === (page === "alpha" ? "#/alpha" : "#/")) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   }
-  premier = false;
+  if (premiere) return;
+  scrollTo(0, retour?.hauteur ?? 0);
+  (retour && vue.querySelector(`a[href="${CSS.escape(retour.lien)}"]`) || vue.querySelector("h1")).focus({ preventScroll: true });
 }
 addEventListener("hashchange", afficher);
-afficher();
-// Le logo ramène au début de l'accueil, sans recherche en cours ; l'onglet « Glossaire », lui, rouvre la liste où on l'avait laissée.
-document.querySelector(".logo").addEventListener("click", (e) => {
-  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-  requete = ""; hauteur = 0; ouvert = null;
-  scrollTo(0, 0);
-  if (location.hash === "#/") afficher(); // déjà sur l'accueil : l'adresse ne change pas
+// Un lien ouvre la page en haut ; le bouton Retour la rouvre là où on l'avait laissée.
+document.addEventListener("click", (e) => {
+  const lien = e.target.closest("a[href^='#/']");
+  if (!lien || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (lien.getAttribute("href") === location.hash) scrollTo(0, 0); // déjà sur cette page : l'adresse ne change pas
+  else parLien = true;
 });
+afficher();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
