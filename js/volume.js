@@ -244,7 +244,7 @@ function creerMain(monde, cote) {
 function prises(s, c) {
   const j = s[c], m = j.main, cote = c === "d" ? 1 : -1, avant = unite(moins(m, j.coude)), r = [];
   const loin = (o, dir, a, b) => { const v = moins(m, o); return Math.hypot(...plus(v, dir, -borne(sca(v, dir), a, b))); };
-  const autour = (d, pouce, x) => r.push({ d, x, n: unite(vec(pouce, x)).map((q) => q * cote), f: 1, ecart: 6.2 });
+  const autour = (d, pouce, x) => r.push({ d, x, n: unite(vec(pouce, x)).map((q) => q * cote), f: c === "d" ? s.serre ?? 1 : 1, ecart: 6.2 });
   if (s.sabre) autour(loin(s.sabre.garde, s.sabre.dir, -146, s.lame ? -4 : 50), s.sabre.dir, perp(avant, s.sabre.dir));
   if (s.lame) {
     const { garde, dir, tranchant } = s.lame;

@@ -64,7 +64,7 @@ export function monterGeste(scene, barre, liste, geste, titre) {
       const but = file[0];
       if (but) {
         if (but.etape !== etape) { etape = but.etape; legende(); }
-        const lenteur = ralenti ? 2.6 : 1, duree = but.pose.vite ? DUREE * .45 : DUREE, k = Math.min(1, (t - debut) / (duree * lenteur));
+        const lenteur = ralenti ? 2.6 : 1, duree = DUREE * (but.pose.vite ? .45 : but.pose.lent ? 1.8 : 1), k = Math.min(1, (t - debut) / (duree * lenteur));
         pose = melanger(depart, but.pose, calme ? 1 : doux(k, but.debut, but.fin));
         if (calme || t - debut >= (duree + (but.fin ? ARRET : 0)) * lenteur) { file.shift(); depart = pose; debut = t; }
       } else if (lecture) { lecture = false; legende(); }

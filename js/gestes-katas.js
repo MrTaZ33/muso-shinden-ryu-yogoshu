@@ -21,14 +21,19 @@ const poursuivre = (c, x = 0) => [
   e(`Le genou ${c.genou} avance jusqu’au talon ${c.pied}. La main gauche rejoint la poignée au-dessus de la tête.`, K(c.serre, "jodan", { x: x + 34 })),
   e(`Le pied ${c.pied} avance et la lame coupe à la verticale, en même temps.`, K(c.avance, "milieu", { x: x + 34, ...v }), K(c.avance, "coupeBasse", { x: x + 34, ...v })),
 ];
+/** Du dos posé sur l'entrée du fourreau jusqu'à la pointe engagée. */
+const rengainer = (j, o) => [
+  e("La main droite avance et le dos de la lame glisse sur la main gauche, qui recule le fourreau.", K(j, "bout", o)),
+  e("La pointe tombe dans l’entrée : la lame et le fourreau s’alignent.", K(j, "pointe", o)),
+];
 /** Grand chiburi, changement de pieds, rengainé. `p` : où est posé le pied de devant ; `sol` : le genou descend au rengainé. */
 const terminer = (c, p, sol = true) => [
   e("La main gauche va à la hanche. La main droite s’ouvre sur le côté, puis vient près de la tempe.", ...["cote", "tempe"].map((l) => K(sol ? c.avance : c.devant, l, { x: p - (sol ? 34 : 36) }))),
   e(sol ? "Grand chiburi : on se lève et le sabre s’abat en diagonale, vers l’avant droit." : "Grand chiburi, debout : le sabre s’abat en diagonale, vers l’avant droit.", K(c.devant, "chiburi", { x: p - 36, ...v })),
   e(`Changement de pieds : le ${c.genou} rejoint le ${c.pied}, puis le ${c.pied} recule.`, K("debout", "chiburi", { x: p }), K(c.change, "chiburi", { x: p - 36 })),
   e("La main gauche couvre l’entrée du fourreau, le dos de la lame s’y pose près de la garde.", K(c.change, "dos", { x: p - 36 })),
-  e("La lame glisse jusqu’à la pointe, qui entre dans le fourreau.", K(c.change, "rentre", { x: p - 36 })),
-  sol ? e(`Le sabre rentre lentement pendant que le genou ${c.pied} descend au sol.`, K(c.pose, "saisie", { x: p })) : e("Le sabre rentre lentement. On reste debout.", K(c.change, "saisie", { x: p - 36 })),
+  ...rengainer(c.change, { x: p - 36 }),
+  sol ? e(`Le fourreau revient sur la lame, qui rentre lentement. En même temps, le genou ${c.pied} descend au sol.`, K(c.change, "rentre", { x: p - 36, lent: true }), K(c.pose, "saisie", { x: p, lent: true })) : e("Le fourreau revient sur la lame, qui rentre lentement. On reste debout.", K(c.change, "rentre", { x: p - 36, lent: true }), K(c.change, "saisie", { x: p - 36, lent: true })),
   e("On se relève, pieds joints. La main droite quitte la poignée, l’attention reste.", K("debout", "saisie", { x: p }), K("debout", "fourreau", { x: p })),
 ];
 /** Rengainé en prise inversée. `p` : où est posé le pied droit, devant. */
@@ -40,11 +45,13 @@ const terminerInverse = (p) => [
 ];
 const rentrerInverse = (j, x, bas, p, genou) => [
   e("La main gauche va au fourreau. Le sabre se retourne, la pointe vers l’épaule gauche.", K(j, "retourne", { x, ...inverse })),
-  e(j === bas ? "La pointe entre et le sabre rentre lentement, genou au sol." : `La pointe entre et le sabre rentre lentement, pendant que le genou ${genou} descend au sol.`, K(j, "rentre", { x, ...inverse }), K(bas, "saisie", { x: p, ...inverse })),
+  e("Le fourreau recule et s’incline, la pointe descend dans l’entrée.", K(j, "pointe", { x, ...inverse })),
+  e(j === bas ? "Le fourreau revient sur la lame, qui rentre lentement, genou au sol." : `Le fourreau revient sur la lame, qui rentre lentement, pendant que le genou ${genou} descend au sol.`, K(j, "rentre", { x, lent: true, ...inverse }), K(bas, "saisie", { x: p, lent: true, ...inverse })),
   e("On se relève, pieds joints. La main droite quitte la poignée, l’attention reste.", K("debout", "saisie", { x: p, ...inverse }), K("debout", "fourreau", { x: p })),
 ];
 const premier = (o = {}) => [
-  e("Les hanches montent, les orteils se replient, la lame commence à sortir.", K("leve", "saisie", o), K("deux", "tire", o)),
+  e("Les hanches montent, les orteils se replient, la lame commence à sortir, tranchant vers le haut.", K("leve", "saisie", o), K("deux", "tire", o)),
+  e("La main gauche tourne le fourreau vers l’extérieur et le tire en arrière, jusqu’à libérer la pointe.", K("deux", "sort", o)),
   e("Le pied droit se pose devant et la lame coupe à l’horizontale, à hauteur des yeux de l’adversaire assis.", K("AD", "nuki", { ...o, ...v })),
 ];
 /** Assis dans une autre direction, on se tourne vers l'adversaire en dégainant. */
@@ -60,8 +67,9 @@ const inyo = (cle, attaque) => kata(cle, [
   e("Il recule et évite la coupe. On se lève, le pied gauche rejoint le droit, le sabre monte.", K("AD", "epaule"), K("debout", "jodan", { x: 34 })),
   e("Le pied gauche avance d’un pas, coupe verticale.", K("G", "milieu", { x: 64, ...v }), K("G", "coupe", { x: 64, ...v })),
   e("Petit chiburi : main gauche à la hanche, le sabre s’écarte à droite pendant que le genou droit descend.", K("GD", "petitChiburi", { x: 100, ...v })),
-  e("Le dos de la lame se pose sur l’entrée du fourreau, puis la pointe entre.", K("GD", "dos", { x: 100 }), K("GD", "rentre", { x: 100 })),
-  e("Le sabre rentre pendant que le pied gauche revient lentement vers soi.", K("replie", "saisie", { x: 100 })),
+  e("Le dos de la lame se pose sur l’entrée du fourreau, près de la garde.", K("GD", "dos", { x: 100 })),
+  ...rengainer("GD", { x: 100 }),
+  e("Le sabre rentre pendant que le pied gauche revient lentement vers soi.", K("GD", "rentre", { x: 100, lent: true }), K("replie", "saisie", { x: 100, lent: true })),
   ...attaque,
   e("Le sabre passe au-dessus de la tête, le genou gauche se pose.", K("FD", "epaule", { x: 20 }), K("GG", "jodan", { x: 70 })),
   e("Le pied droit avance, coupe verticale.", K("AD", "milieu", { x: 70, ...v }), K("AD", "coupeBasse", { x: 70, ...v })),
@@ -135,8 +143,9 @@ export const KATAS = {
     e("La main gauche rejoint la poignée, le sabre est au-dessus de la tête.", K("serres", "jodan")),
     e("Les genoux s’ouvrent d’un coup, sans avancer : coupe verticale, jusqu’à deux largeurs de main du sol.", K("ouverts", "milieu", v), K("ouverts", "coupeSol", v)),
     e("Petit chiburi : main gauche à la hanche, le sabre s’écarte à droite.", K("ouverts", "petitChiburi", v)),
-    e("Le dos de la lame se pose sur l’entrée du fourreau, puis la pointe entre.", K("ouverts", "dos"), K("ouverts", "rentre")),
-    e("Le sabre rentre lentement et on se rassoit sur les talons.", K("deux", "saisie"), K("leve", "saisie"), K("seiza", "saisie")),
+    e("Le dos de la lame se pose sur l’entrée du fourreau, près de la garde.", K("ouverts", "dos")),
+    ...rengainer("ouverts"),
+    e("Le sabre rentre lentement et on se rassoit sur les talons.", K("ouverts", "rentre", { lent: true }), K("deux", "saisie", { lent: true }), K("leve", "saisie"), K("seiza", "saisie")),
     e("La main droite quitte la poignée, l’attention reste.", K("seiza", "fourreau")),
   ], 1),
 
@@ -226,7 +235,7 @@ export const KATAS = {
   ]),
   tanashita: moment(K("rampe", "saisie", { tete: -30 }), [
     assis(), e("Le plafond est très bas : on se penche et on avance, presque couché.", K("deux", "saisie", { tronc: 30, x: -10 }), K("rampe", "saisie", { x: 6, tete: -30 })),
-    e("La lame sort vers l’avant, au ras du sol.", K("GG", "tire", { tronc: 34, x: 20 })),
+    e("La lame sort vers l’avant, au ras du sol.", K("GG", "tire", { tronc: 22, x: 20 })),
     e("Une fois dégagé, on se redresse et on coupe à la verticale.", ...verticale("GG", { x: 30 }, "coupeBasse")),
   ]),
   ryozume: moment(K("GG", "estoc"), [
@@ -239,7 +248,7 @@ export const KATAS = {
     assis({ x: -80 }), e("On se lève et on court à petits pas, le corps bas.", K("bas", "saisie", { x: -70 }), K("bas", "saisie", { x: -10 })),
     e("La lame coupe à l’horizontale en s’agenouillant.", K("GG", "tire", { x: 10, ...v }), K("GG", "nuki", { x: 30, ...v })),
     finir("GG", { x: 30 }),
-    e("Un autre adversaire arrive : on rengaine et on repart à reculons, aussi bas.", K("GG", "saisie", { x: 30 }), K("bas", "saisie", { x: -20 }), K("bas", "saisie", { x: -60 })),
+    e("Un autre adversaire arrive : on rengaine et on repart à reculons, aussi bas.", ...["dos", "bout", "pointe", "saisie"].map((l) => K("GG", l, { x: 30 })), K("bas", "saisie", { x: -20 }), K("bas", "saisie", { x: -60 })),
   ], .9),
 
   /* Okuden, debout */

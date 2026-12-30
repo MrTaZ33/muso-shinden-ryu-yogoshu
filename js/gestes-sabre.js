@@ -1,7 +1,7 @@
 // Gestes au sabre : phases du kata, coupes, gardes, déplacements, techniques à deux, temps.
 // Étapes non relues par le professeur : les fiches restent « À vérifier ».
 import { accorder, cible, melanger, poignet, squelette } from "./figure.js";
-import { debout, K } from "./poses.js";
+import { debout, engager, K } from "./poses.js";
 
 export const e = (texte, ...poses) => ({ texte, poses });
 /** Coupe en dégainant : si le bras finit tendu, il l'est déjà quand la lame passe devant soi, sans se replier en chemin. */
@@ -48,7 +48,7 @@ const DETOURS = [
 function etapeSabre(a, b, k, garde, axe) {
   const m = melanger(a, b, k), g = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1] ? 1 : 0, sur = (d) => somme(garde, axe, -d);
   const { autre, ...seul } = m;
-  const pose = () => ({ ...seul, vite: b.vite, prise: { d: [1, 12], g: [g, 42] }, lame: { ...m.lame, garde, axe, dedans: false }, mains: { g: g ? sur(42) : m.mains.g, d: sur(12) } });
+  const pose = () => ({ ...seul, vite: b.vite, prise: { d: [1, 12], g: [g, 42] }, lame: { ...m.lame, garde, axe, dedans: false, guide: 0, engage: 0 }, mains: { g: g ? sur(42) : m.mains.g, d: sur(12) } });
   // Une main ne suit pas : le sabre se rapproche d'autant.
   for (const c of g ? ["d", "g", "d"] : ["d"]) {
     const p = { ...pose(), cap: 0, x: 0, z: 0 }, manque = somme(squelette(p)[c].main, p.mains[c], -1);
@@ -79,6 +79,17 @@ function balayer(a, b) {
 /** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau ou en revenant vers l'épaule gauche (la pointe part vers l'arrière comme un estoc), sinon par le haut. */
 function chemin(a, b) {
   if (!a?.lame || !b?.lame) return [];
+  if (a.lame.guide && b.lame.guide) return [];
+  if (b.lame.guide && !b.lame.engage) { // la lame vient se poser sur l'entrée du fourreau par le dessus
+    const p = etapeSabre(a, b, .6, somme(b.sabre.garde, [16, 24, 20]), uni([.15, .14, -1]));
+    p.lame.tranchant = b.lame.tranchant;
+    return [...chemin(a, p), p];
+  }
+  if (a.lame.dedans && a.lame.sortie < 140) { // la lame sort d'abord entièrement, dans l'axe du fourreau
+    const s = { ...engager(melanger(a, b, .3), "sort"), vite: b.vite };
+    delete s.autre;
+    return [s, ...chemin(s, b)];
+  }
   let l = [a, b];
   if (a.lame.dedans && b.vite && !b.lame.dedans && !b.prise.g[0] && sca(uni(a.lame.axe), uni(b.lame.axe)) < .1) l = [a, ...balayer(a, b), b];
   else   if (sca(a.lame.axe, b.lame.axe) <= (a.lame.dedans && b.vite ? -.3 : -.6) && !b.lame.dedans) {
@@ -131,7 +142,8 @@ export const degainer = [
   e("Les deux mains viennent au sabre, le pouce gauche pousse la garde.", K("seiza", "saisie")),
 ];
 export const horizontale = [
-  e("Les hanches montent, les orteils se replient, la lame commence à sortir.", K("leve", "saisie"), K("deux", "tire")),
+  e("Les hanches montent, les orteils se replient, la lame commence à sortir, tranchant vers le haut.", K("leve", "saisie"), K("deux", "tire")),
+  e("La main gauche tourne le fourreau vers l’extérieur et le tire en arrière, jusqu’à libérer la pointe.", K("deux", "sort")),
   e("Le pied droit avance et la lame coupe à l’horizontale. La main gauche tire le fourreau en arrière.", K("GG", "nuki", v)),
 ];
 
@@ -192,8 +204,9 @@ export const SABRE = {
   noto: geste("Debout, puis genou au sol", K("G", "dos"), [
     e("Après chiburi, le pied gauche devant.", K("G", "chiburi")),
     e("La main gauche couvre l’entrée du fourreau, le dos de la lame s’y pose près de la garde.", K("G", "dos")),
-    e("La lame glisse vers l’avant jusqu’à la pointe.", K("G", "rentre")),
-    e("La pointe entre, la lame rentre lentement. Le genou droit descend au sol.", K("GD", "saisie")),
+    e("La main droite avance et le dos de la lame glisse sur la main gauche, qui recule le fourreau.", K("G", "bout")),
+    e("La pointe tombe dans l’entrée : la lame et le fourreau s’alignent.", K("G", "pointe")),
+    e("Le fourreau revient sur la lame, qui rentre lentement. En même temps, le genou droit descend au sol.", K("G", "rentre", { lent: true }), K("GD", "saisie", { lent: true })),
     e("On se relève, la main droite quitte la poignée. L’attention reste.", K("debout", "saisie"), K("debout", "fourreau")),
   ]),
   furikaburi: geste("Lever le sabre", K("D", "jodan"), [

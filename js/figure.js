@@ -74,7 +74,21 @@ export function squelette(p) {
   }
   return s;
 }
+/** Courbure commune à la lame et au fourreau : écart à la droite = COURBE × distance². */
+export const COURBE = 14 / 140 ** 2;
+/**
+ * Lame guidée par l'entrée du fourreau (`guide`) : elle y passe toujours, à `sortie` de la garde, posée sur le dos (`pose` : écart).
+ * Engagée (`engage`), elle suit en plus la courbe du fourreau : elle ne peut pas en traverser la paroi.
+ */
+export function guider(p) {
+  if (!(p.lame?.guide > .999)) return p;
+  const { sortie: d, pose, engage } = p.lame, sens = unite(p.sabre.axe), droit = (v, axe) => unite(plus(v, axe, -scalaire(v, axe)));
+  const axe = engage > .999 ? unite(plus(sens.map((v) => -v), droit(p.sabre.tranchant, sens), 2 * COURBE * d)) : unite(p.lame.axe);
+  const fil = droit(engage > .999 ? p.sabre.tranchant : p.lame.tranchant, axe);
+  return { ...p, lame: { ...p.lame, axe, tranchant: fil, garde: plus(plus(p.sabre.garde, axe, -d), fil, COURBE * d * d + pose) } };
+}
 function articuler(p) {
+  p = guider(p);
   const t = p.tronc * RAD, haut = [Math.sin(t), Math.cos(t), 0], avant = [Math.cos(t), -Math.sin(t), 0];
   const hanche = [p.hanche[0], p.hanche[1], 0], local = (x, y, z) => plus(plus(plus(hanche, avant, x), haut, y), [0, 0, 1], z);
   const s = { hanche, local, tete: local(4 + p.tete * .35, TRONC + 36, 0), cou: local(2, TRONC + 10, 0), regard: (p.tronc + p.tete) * RAD };
@@ -93,8 +107,10 @@ function articuler(p) {
     s[objet] = { garde, dir, tranchant: unite(plus(tranchant, dir, -scalaire(tranchant, dir))) };
   }
   // Bras trop court en cours de route : c'est le sabre qui se rapproche, pas la main qui le lâche.
-  if (p.prise?.d[0] > .5) s.lame.garde = plus(s.d.main, s.lame.dir, p.prise.d[1]);
-  return placer(s, p);
+  if (p.prise?.d[0] > .5 && !(p.lame.guide > .999)) s.lame.garde = plus(s.d.main, s.lame.dir, p.prise.d[1]);
+  // Lame presque sortie du fourreau, bras tendu : les doigts se desserrent, la poignée pivote dans la main.
+  const serre = p.lame?.guide > .999 ? 1 - .45 * Math.min(1, Math.max(0, (p.lame.sortie - 70) / 60)) : 1;
+  return { ...placer(s, p), serre };
 }
 
 /* --- Interpolation entre deux poses (même structure) --- */

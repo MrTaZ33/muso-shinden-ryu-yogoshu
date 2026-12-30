@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GESTES } from "../js/gestes.js";
-import { melanger, poignet, squelette } from "../js/figure.js";
+import { COURBE, melanger, poignet, squelette } from "../js/figure.js";
 
 const plus = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sca = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const loin = (a, b) => Math.hypot(...plus(a, b, -1));
@@ -62,6 +62,7 @@ function* passages() {
 test("le poignet n'est jamais cassé", () => {
   const pb = [];
   for (const [nom, a, b] of passages()) for (const c of ["d", "g"]) {
+    if (a.lame.guide || b.lame.guide) continue; // dos de la lame sur le fourreau : les doigts se desserrent
     if (a.inverse || b.inverse) continue; // rengainé en prise inversée : la poignée tourne dans les doigts
     for (let k = 0; k <= 8; k++) {
       const p = melanger(a, b, k / 8);
@@ -80,6 +81,29 @@ test("les coupes partent du bras, pas du poignet", () => {
     const s = squelette(a), t = squelette(b), tour = angle(s.lame.dir, t.lame.dir);
     const bras = angle(plus(s.d.main, s.d.epaule, -1), plus(t.d.main, t.d.epaule, -1)), avant = angle(plus(s.d.main, s.d.coude, -1), plus(t.d.main, t.d.coude, -1));
     if (tour > 40 && Math.max(bras, avant) < tour * .3) pb.push(`${nom} : le sabre tourne de ${tour.toFixed(0)}°, le bras de ${Math.max(bras, avant).toFixed(0)}°`);
+  }
+  assert.deepEqual(pb, []);
+});
+
+test("la lame entre et sort par l'ouverture du fourreau, sans en traverser la paroi", () => {
+  const pb = [];
+  for (const [id, g] of Object.entries(GESTES)) for (const v of g.versions) {
+    const poses = v.etapes.flatMap((e) => e.poses);
+    for (const l of [poses, poses.map((p) => p.autre)]) for (let i = 0; i + 1 < l.length; i++) {
+      if (!l[i]?.lame || !l[i + 1]?.lame || !l[i].sabre || !l[i + 1].sabre) continue;
+      for (let k = 0; k <= 12; k++) {
+        const { lame, sabre } = squelette(melanger(l[i], l[i + 1], k / 12));
+        let entree = Infinity, dedans = 0, ecart = 0;
+        for (let t = 0; t <= 142; t += 2) {
+          const q = plus(plus(plus(lame.garde, lame.dir, t), lame.tranchant, -COURBE * t * t), sabre.garde, -1), u = -sca(q, sabre.dir); // u : profondeur dans le fourreau
+          if (u < -8 || u > 146) continue;
+          const r = Math.hypot(...plus(plus(q, sabre.dir, u), sabre.tranchant, COURBE * u * u));
+          if (Math.abs(u) <= 2.5) entree = Math.min(entree, r);
+          if (u > 10) { ecart = Math.max(ecart, r); if (r < 5) dedans++; }
+        }
+        if (dedans && (entree > 4 || ecart > 3.2)) { pb.push(`${id}, pose ${i}`); break; }
+      }
+    }
   }
   assert.deepEqual(pb, []);
 });
