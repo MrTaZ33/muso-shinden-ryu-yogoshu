@@ -11,23 +11,85 @@ function tendre(m, b, garde, axe) {
   const v = bras(m, garde.map((q, i) => q - axe[i] * 12)), k = Math.sqrt(Math.max(1, 106 ** 2 - v[1] ** 2)) / Math.hypot(v[0], v[2]);
   garde[0] += v[0] * (k - 1); garde[2] += v[2] * (k - 1);
 }
-/** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau, sinon par le haut. */
-function lisser(etapes) {
-  let avant = null;
-  const passage = (a, b) => {
-    if (!a.lame || !b.lame) return [b];
-    const cos = a.lame.axe.reduce((s, v, i) => s + v * b.lame.axe[i], 0);
-    if (cos > -.6 || b.lame.dedans) return [b];
-    const m = melanger(a, b, .5), haut = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1];
-    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : [.35, .75, -.56], g = [m.lame.garde[0] + 6, m.lame.garde[1] + (haut ? 24 : 8), m.lame.garde[2]];
-    if (a.lame.dedans) tendre(m, b, g, axe);
-    const sur = (d) => g.map((v, i) => v - axe[i] * d);
-    const mains = { ...m.mains, d: sur(12), ...(haut ? { g: sur(42) } : {}) };
-    return [{ ...m, ...(m.autre ? { autre: { ...m.autre, mains: { g: cible(m.autre, "g"), d: cible(m.autre, "d") } } } : {}), vite: b.vite, prise: { d: [1, 12], g: haut ? [1, 42] : [0, 42] }, lame: { ...m.lame, garde: g, axe, dedans: false }, mains }, b];
-  };
-  return etapes.map((x) => ({ ...x, poses: x.poses.flatMap((p) => { const l = avant ? passage(avant, p) : [p]; avant = p; return l; }) }));
+/* --- Trajet du sabre entre deux poses : ni dans la tête, ni dans le corps --- */
+const somme = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sca = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), uni = (a) => { const n = Math.hypot(...a) || 1; return a.map((v) => v / n); };
+/** Point du buste, dans le repère du personnage (même calcul que figure.js). */
+const buste = (p, x, y) => { const t = p.tronc * Math.PI / 180; return [p.hanche[0] + x * Math.cos(t) + y * Math.sin(t), p.hanche[1] + y * Math.cos(t) - x * Math.sin(t), 0]; };
+const tete = (p) => somme(buste(p, 4 + p.tete * .35, 128), [0, 2, 0]);
+/** Distance du sabre à la tête, et de la lame au buste. */
+function ecart(p) {
+  const { garde } = p.lame, axe = uni(p.lame.axe), c = tete(p), bas = buste(p, 0, 20), haut = somme(buste(p, 0, 84), bas, -1);
+  let t1 = Infinity, t2 = Infinity;
+  for (let t = -54; t <= 144; t += 6) {
+    const q = somme(garde, axe, t);
+    t1 = Math.min(t1, Math.hypot(...somme(q, c, -1)));
+    if (t > 0) { const r = somme(q, bas, -1); t2 = Math.min(t2, Math.hypot(...somme(r, haut, -Math.min(1, Math.max(0, sca(r, haut) / sca(haut, haut)))))); }
+  }
+  return [t1, t2];
 }
-export const geste = (nom, cle, etapes, zoom) => ({ cle, zoom, versions: [{ nom, etapes: lisser(etapes) }] });
+const LIBRE = [30, 19];
+/** Le sabre va-t-il de a à b sans rien toucher ? Les poses de départ et d'arrivée fixent ce qu'on peut exiger. */
+function passe(a, b) {
+  if (a.lame.dedans && b.lame.dedans) return true;
+  const e = [ecart(a), ecart(b)], seuil = LIBRE.map((v, i) => Math.min(v, e[0][i] - 1, e[1][i] - 1));
+  for (let k = 1; k < 16; k++) {
+    const m = { ...melanger({ lame: { garde: a.lame.garde, axe: a.lame.axe }, hanche: a.hanche, tronc: a.tronc, tete: a.tete }, { lame: { garde: b.lame.garde, axe: b.lame.axe }, hanche: b.hanche, tronc: b.tronc, tete: b.tete }, k / 16) };
+    if (ecart(m).some((v, i) => v < seuil[i])) return false;
+  }
+  return true;
+}
+/** Points de passage, depuis la tête : [garde, direction]. */
+const DETOURS = [
+  [[22, 38, -26], [-.8, .55, -.2]], [[22, 38, 26], [-.8, .55, .2]], // au-dessus, par la gauche ou la droite
+  [[46, 12, 0], [.1, .99, 0]], [[52, 0, 26], [.35, .8, .45]], [[52, 0, -20], [.35, .8, -.45]], // devant, pointe en haut
+  [[40, -14, 44], [-.1, .2, .97]], [[62, -12, -14], [.2, .15, -.97]], [[74, -48, 14], [.4, -.05, -.92]], // à plat, sur les côtés
+];
+/** Pose intermédiaire : le corps à mi-chemin, le sabre où on le demande. */
+function etapeSabre(a, b, k, garde, axe) {
+  const m = melanger(a, b, k), g = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1] ? 1 : 0, sur = (d) => somme(garde, axe, -d);
+  const { autre, ...seul } = m;
+  const pose = () => ({ ...seul, vite: b.vite, prise: { d: [1, 12], g: [g, 42] }, lame: { ...m.lame, garde, axe, dedans: false }, mains: { g: g ? sur(42) : m.mains.g, d: sur(12) } });
+  // Une main ne suit pas : le sabre se rapproche d'autant.
+  for (const c of g ? ["d", "g", "d"] : ["d"]) {
+    const p = { ...pose(), cap: 0, x: 0, z: 0 }, manque = somme(squelette(p)[c].main, p.mains[c], -1);
+    if (Math.hypot(...manque) > .5) garde = somme(garde, manque);
+  }
+  return pose();
+}
+/** Poses à ajouter entre a et b pour un personnage : le plus court détour qui ne touche rien. */
+function detour(a, b) {
+  if (passe(a, b)) return [];
+  const long = (l) => l.slice(1).reduce((s, p, i) => s + Math.hypot(...somme(p.lame.garde, l[i].lame.garde, -1)) + 70 * Math.acos(Math.max(-1, Math.min(1, sca(uni(p.lame.axe), uni(l[i].lame.axe))))), 0);
+  const point = (d, k) => { const m = melanger(a, b, k); return etapeSabre(a, b, k, somme(tete(m), d[0]), uni(d[1])); };
+  const essais = [...DETOURS.map((d) => [point(d, .5)]), ...DETOURS.flatMap((d) => DETOURS.filter((f) => f !== d).map((f) => [point(d, .35), point(f, .7)]))];
+  return essais.map((l) => [long([a, ...l, b]), l]).sort((p, q) => p[0] - q[0]).find(([, l]) => { const s = [a, ...l, b]; return s.slice(1).every((p, i) => passe(s[i], p)); })?.[1] ?? [];
+}
+/** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau, sinon par le haut. */
+function chemin(a, b) {
+  if (!a?.lame || !b?.lame) return [];
+  let l = [a, b];
+  if (sca(a.lame.axe, b.lame.axe) <= -.6 && !b.lame.dedans) {
+    const m = melanger(a, b, .5), haut = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1];
+    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : [.35, .75, -.56], g = somme(m.lame.garde, [6, haut ? 24 : 8, 0]);
+    if (a.lame.dedans) tendre(m, b, g, axe);
+    l = [a, etapeSabre(a, b, .5, g, axe), b];
+  }
+  return l.slice(1).flatMap((p, i) => [...detour(l[i], p), p]).slice(0, -1);
+}
+/** Les deux personnages avancent ensemble : si un seul fait un détour, l'autre suit son trajet normal. */
+function lisser(etapes) {
+  const complete = (l, a, b, n) => { while (l.length < n) { const d = l.at(-1) ?? a, k = 1 / (n - l.length + 1), m = melanger(d, b, k), { autre, ...seul } = m; l = [...l, { ...seul, ...(m.prise ? { mains: { g: cible(m, "g"), d: cible(m, "d") } } : {}) }]; } return l; };
+  let avant = null;
+  const entre = (a, b) => {
+    const l = chemin(a, b), l2 = a?.autre && b.autre ? chemin(a.autre, b.autre) : [], n = Math.max(l.length, l2.length);
+    if (!n) return [b];
+    const c = complete(l, a, b, n), c2 = b.autre ? complete(l2, a.autre, b.autre, n) : null;
+    return [...c.map((p, i) => ({ ...p, vite: b.vite || n > 1, ...(c2 ? { autre: c2[i] } : {}) })), b];
+  };
+  return etapes.map((x) => ({ ...x, poses: x.poses.flatMap((p) => { const l = avant ? entre(avant, p) : [p]; avant = p; return l; }) }));
+}
+/** Trajets calculés à l'ouverture de la fiche, pas au chargement du site. */
+export const geste = (nom, cle, etapes, zoom) => { let l; return { cle, zoom, versions: [{ nom, get etapes() { return (l ??= lisser(etapes)); } }] }; };
 const v = { vite: true };
 
 /* Coupe verticale : d'au-dessus de la tête jusqu'à l'arrêt */
@@ -59,19 +121,19 @@ const deux = (a, b) => ({ ...a, autre: b });
 const a = (j, l, o = {}) => K(j, l, { x: A, ...o }), b = (j, l, o = {}) => K(j, l, { x: B, cap: 180, ...o });
 const face = e("Les deux sont en garde, à un pas l’un de l’autre.", deux(a("D", "chudan"), b("D", "chudan")));
 const duo = (cle, etapes) => geste("À deux", cle, [face, ...etapes], .76);
-const attaque = (o = {}) => b("D", "coupe", { x: B - 49, ...o });
+const attaque = (o = {}) => b("D", "coupe", { x: B - 19, ...o });
 /** Après une attaque manquée : la lame est basse, à côté de la cible. */
-const manque = (o = {}) => b("D", "kesaD", { x: B - 49, ...o });
+const manque = (o = {}) => b("D", "kesaD", { x: B - 14, ...o });
 
-const reception = deux(a("G", "uke", { z: 34, cap: -18, ...v }), b("D", "milieu", { x: B - 80, ...v }));
-const leve = deux(a("D", "pare", { x: A + 23, ...v }), b("D", "milieu", { x: B - 78, ...v }));
-const tenu = deux(a("D", "bloc", { x: A - 6, ...v }), b("D", "milieu", { x: B - 88, ...v }));
+const reception = deux(a("G", "uke", { z: 34, cap: -18, ...v }), b("D", "milieu", { x: B - 21, ...v }));
+const leve = deux(a("D", "pare", { x: A + 23, ...v }), b("D", "milieu", { x: B - 19, ...v }));
+const tenu = deux(a("D", "bloc", { x: A - 6, ...v }), b("D", "milieu", { x: B - 29, ...v }));
 const recul = deux(a("D", "chudan", { x: A - 40, ...v }), attaque(v));
-const chasse = deux(a("D", "coupe", { x: A + 29, ...v }), b("D", "kesaG", { x: B - 29, ...v }));
-const enroule = deux(a("D", "gedan", { x: A + 29, ...v }), b("D", "kesaD", { x: B - 21, ...v }));
-const plonge = deux(a("FD", "estoc", { x: A + 61, tronc: 8, ...v }), b("D", "jodan"));
+const chasse = deux(a("D", "coupe", { x: A - 1, ...v }), b("D", "kesaG", { x: B, ...v }));
+const enroule = deux(a("D", "gedan", { x: A + 29, ...v }), b("D", "kesaD", { x: B + 14, ...v }));
+const plonge = deux(a("FD", "estoc", { x: A + 35, tronc: 8, ...v }), b("D", "jodan"));
 const esquive = deux(a("D", "chudan", { x: A + 39, z: 62, cap: -34 }), attaque(v));
-const ensemble = deux(a("D", "coupe", { x: A + 35, ...v }), b("D", "coupe", { x: B - 35, ...v }));
+const ensemble = deux(a("D", "coupe", { x: A + 5, ...v }), b("D", "coupe", { x: B - 5, ...v }));
 const montee = e("L’adversaire lève son sabre pour attaquer.", deux(a("D", "chudan"), b("D", "jodan")));
 
 /* Sabre porté à la main, montré du côté gauche */
@@ -220,48 +282,48 @@ export const SABRE = {
     e("Le pied droit avance, la hanche gauche s’efface : le corps se place de biais.", K("D", "chudan", { cap: -40 })),
   ]),
   "tai-sabaki": duo(esquive, [montee, e("Il coupe droit devant. Tout le corps a déjà quitté la ligne.", esquive), e("On est sur son côté, prêt à répondre.", deux(a("D", "jodan", { x: A + 39, z: 62, cap: -34 }), attaque()))]),
-  chokusenirimi: duo(deux(a("FD", "estoc", { x: A + 61 }), b("D", "jodan")), [montee, e("On avance droit devant, sans quitter la ligne d’attaque, avant que la coupe parte.", deux(a("FD", "estoc", { x: A + 61, ...v }), b("D", "jodan")))]),
-  sankakuirimi: duo(deux(a("D", "kesaG", { x: A + 65, z: 58, cap: -30 }), attaque()), [montee, e("On avance en biais, hors de la ligne, les pieds en triangle.", deux(a("D", "hautD", { x: A + 65, z: 58, cap: -30, ...v }), attaque(v))), e("La réponse part de ce nouvel angle.", deux(a("D", "kesaG", { x: A + 65, z: 58, cap: -30, ...v }), attaque()))]),
+  chokusenirimi: duo(deux(a("FD", "estoc", { x: A + 35 }), b("D", "jodan")), [montee, e("On avance droit devant, sans quitter la ligne d’attaque, avant que la coupe parte.", deux(a("FD", "estoc", { x: A + 35, ...v }), b("D", "jodan")))]),
+  sankakuirimi: duo(deux(a("D", "kesaG", { x: A + 36, z: 58, cap: -30 }), attaque()), [montee, e("On avance en biais, hors de la ligne, les pieds en triangle.", deux(a("D", "hautD", { x: A + 65, z: 58, cap: -30, ...v }), attaque(v))), e("La réponse part de ce nouvel angle.", deux(a("D", "kesaG", { x: A + 36, z: 58, cap: -30, ...v }), attaque()))]),
 
   /* Techniques */
   "uke-nagashi": duo(reception, [montee,
     e("Le sabre monte, pointe vers le bas : l’attaque glisse le long de la lame.", reception),
     e("L’adversaire est emporté par son élan. Le sabre tourne au-dessus de la tête.", deux(a("G", "jodan", { z: 40, cap: -24 }), manque({ z: -6, x: B - 60 }))),
-    e("La réplique part aussitôt.", deux(a("D", "kesaG", { x: A + 41, z: 40, cap: -24, ...v }), manque({ z: -6, x: B - 60 })))]),
+    e("La réplique part aussitôt.", deux(a("D", "kesaG", { x: A + 12, z: 40, cap: -24, ...v }), manque({ z: -6, x: B - 60 })))]),
   kiriage: duo(leve, [montee,
     e("On lève son propre sabre dans l’attaque : elle est soulevée et déviée.", leve),
-    e("Le sabre est déjà en haut, il ne reste qu’à couper.", deux(a("D", "jodan", { x: A + 23 }), b("D", "milieu", { x: B - 21 })), deux(a("D", "coupe", { x: A + 37, ...v }), b("D", "milieu", { x: B })))]),
+    e("Le sabre est déjà en haut, il ne reste qu’à couper.", deux(a("D", "jodan", { x: A + 23 }), b("D", "milieu", { x: B + 38 })), deux(a("D", "coupe", { x: A + 7, ...v }), b("D", "milieu", { x: B })))]),
   tomariwaza: duo(tenu, [montee,
     e("La lame en travers reçoit l’attaque.", tenu),
-    e("Les bras et les jambes cèdent un peu pour absorber le choc.", deux(a("G", "bloc", { x: A - 26, tronc: 4 }), b("D", "milieu", { x: B - 104 }))),
+    e("Les bras et les jambes cèdent un peu pour absorber le choc.", deux(a("G", "bloc", { x: A - 26, tronc: 4 }), b("D", "milieu", { x: B - 45 }))),
     e("L’attaque est arrêtée et contrôlée.", deux(a("G", "chudan", { x: A - 26 }), b("D", "gedan", { x: B - 50 })))]),
   etsu: duo(recul, [montee,
     e("Un bref recul, dans l’axe : la coupe passe devant sans toucher.", recul),
-    e("On revient aussitôt, avant que l’adversaire se reprenne.", deux(a("D", "jodan", { x: A - 30 }), manque()), deux(a("D", "coupe", { x: A + 46, ...v }), manque()))]),
+    e("On revient aussitôt, avant que l’adversaire se reprenne.", deux(a("D", "jodan", { x: A - 30 }), manque()), deux(a("D", "coupe", { x: A + 16, ...v }), manque()))]),
   "kiri-otoshi": duo(chasse, [
     e("Les deux sabres se lèvent ensemble.", deux(a("D", "jodan"), b("D", "jodan"))),
-    e("Les deux coupes partent. La nôtre descend sur l’autre et la chasse de l’axe.", deux(a("D", "milieu", { x: A + 23, ...v }), b("D", "milieu", { x: B - 23, ...v })), chasse),
-    e("Notre pointe garde le centre.", deux(a("D", "chudan", { x: A + 29 }), b("D", "kesaG", { x: B - 29 })))]),
-  kirikaeshi: duo(deux(a("G", "uke", { x: A, z: 10 }), b("D", "milieu", { x: B - 84 })), [montee,
-    e("L’attaque est reçue sur la lame.", deux(a("D", "uke", { z: 10, ...v }), b("D", "milieu", { x: B - 84, ...v }))),
-    e("Sa force fait tourner notre sabre…", deux(a("D", "hautD", { x: A + 25, z: 14 }), b("D", "kesaD", { x: B - 35 }))),
-    e("… qui revient couper celui qui l’a donnée.", deux(a("D", "tempeD", { x: A + 43, z: 14, ...v }), b("D", "kesaD", { x: B - 35 })))]),
+    e("Les deux coupes partent. La nôtre descend sur l’autre et la chasse de l’axe.", deux(a("D", "milieu", { x: A - 36, ...v }), b("D", "milieu", { x: B + 36, ...v })), chasse),
+    e("Notre pointe garde le centre.", deux(a("D", "chudan", { x: A + 29 }), b("D", "kesaG", { x: B })))]),
+  kirikaeshi: duo(deux(a("G", "uke", { x: A, z: 10 }), b("D", "milieu", { x: B - 25 })), [montee,
+    e("L’attaque est reçue sur la lame.", deux(a("D", "uke", { z: 10, ...v }), b("D", "milieu", { x: B - 25, ...v }))),
+    e("Sa force fait tourner notre sabre…", deux(a("D", "hautD", { x: A + 25, z: 14 }), b("D", "kesaD", { x: B }))),
+    e("… qui revient couper celui qui l’a donnée.", deux(a("D", "tempeD", { x: A + 18, z: 14, ...v }), b("D", "kesaD", { x: B })))]),
   makiotoshi: duo(enroule, [
-    e("L’adversaire avance, pointe en avant.", deux(a("D", "chudan"), b("LD", "estoc", { x: B + 6 }))),
-    e("Notre lame s’enroule autour de la sienne.", deux(a("D", "pare", { x: A + 19 }), b("D", "estoc", { x: B })), deux(a("D", "tour", { x: A + 23 }), b("D", "chudan", { x: B }))),
+    e("L’adversaire avance, pointe en avant.", deux(a("D", "chudan"), b("LD", "estoc", { x: B + 14 }))),
+    e("Notre lame s’enroule autour de la sienne.", deux(a("D", "pare", { x: A + 19 }), b("D", "estoc", { x: B + 26 })), deux(a("D", "tour", { x: A + 23 }), b("D", "chudan", { x: B }))),
     e("Elle l’entraîne vers le bas et la fait tomber.", enroule)]),
   sutemi: duo(plonge, [montee,
     e("Au lieu de se protéger, on se jette en avant de tout son corps.", plonge),
-    e("L’action ne garde rien en réserve : c’est elle, ou l’autre.", deux(a("FD", "estoc", { x: A + 69, tronc: 12 }), b("D", "jodan")))]),
+    e("L’action ne garde rien en réserve : c’est elle, ou l’autre.", deux(a("FD", "estoc", { x: A + 43, tronc: 12 }), b("D", "jodan")))]),
 
   /* Temps */
-  sennosen: duo(deux(a("FD", "estoc", { x: A + 55 }), b("D", "hautD")), [
+  sennosen: duo(deux(a("FD", "estoc", { x: A + 29 }), b("D", "hautD")), [
     e("L’adversaire décide d’attaquer, son sabre commence à monter.", deux(a("D", "chudan"), b("D", "milieu"))),
-    e("On agit tout de suite : la pointe arrive avant que sa coupe parte.", deux(a("FD", "estoc", { x: A + 55, ...v }), b("D", "hautD")))]),
+    e("On agit tout de suite : la pointe arrive avant que sa coupe parte.", deux(a("FD", "estoc", { x: A + 29, ...v }), b("D", "hautD")))]),
   sen: duo(ensemble, [
     e("Les deux sabres se lèvent au même moment.", deux(a("D", "jodan"), b("D", "jodan"))),
-    e("Les deux actions partent et arrivent ensemble.", deux(a("D", "milieu", { x: A + 23, ...v }), b("D", "milieu", { x: B - 23, ...v })), ensemble)]),
-  gonosen: duo(deux(a("D", "coupe", { x: A + 46 }), manque()), [montee,
+    e("Les deux actions partent et arrivent ensemble.", deux(a("D", "milieu", { x: A - 36, ...v }), b("D", "milieu", { x: B + 36, ...v })), ensemble)]),
+  gonosen: duo(deux(a("D", "coupe", { x: A + 16 }), manque()), [montee,
     e("Il coupe. On laisse passer l’attaque.", recul),
-    e("Elle est finie : c’est maintenant que l’on coupe.", deux(a("D", "jodan", { x: A - 30 }), manque()), deux(a("D", "coupe", { x: A + 46, ...v }), manque()))]),
+    e("Elle est finie : c’est maintenant que l’on coupe.", deux(a("D", "jodan", { x: A - 30 }), manque()), deux(a("D", "coupe", { x: A + 16, ...v }), manque()))]),
 };
