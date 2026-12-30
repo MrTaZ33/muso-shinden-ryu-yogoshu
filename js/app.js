@@ -171,7 +171,7 @@ function afficher() {
   surListe = !terme && page !== "memoire";
   document.title = `${titre} – ${NOM}`;
   const actif = page === "memoire" ? "#/memoire" : "#/";
-  for (const a of document.querySelectorAll(".nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === actif);
+  for (const a of document.querySelectorAll(".nav a:not(.logo)")) a.toggleAttribute("aria-current", a.getAttribute("href") === actif);
   document.querySelector(".nav [aria-current]").setAttribute("aria-current", "page");
   if (!premier) {
     scrollTo(0, surListe ? hauteur : 0);
@@ -182,5 +182,12 @@ function afficher() {
 }
 addEventListener("hashchange", afficher);
 afficher();
+// Le logo ramène au début de l'accueil, sans recherche en cours ; l'onglet « Glossaire », lui, rouvre la liste où on l'avait laissée.
+document.querySelector(".logo").addEventListener("click", (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  requete = ""; hauteur = 0; ouvert = null;
+  scrollTo(0, 0);
+  if (location.hash === "#/") afficher(); // déjà sur l'accueil : l'adresse ne change pas
+});
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
