@@ -68,13 +68,20 @@ function detour(a, b) {
 function chemin(a, b) {
   if (!a?.lame || !b?.lame) return [];
   let l = [a, b];
-  if (sca(a.lame.axe, b.lame.axe) <= -.6 && !b.lame.dedans) {
+  if (sca(a.lame.axe, b.lame.axe) <= (a.lame.dedans && b.vite ? -.3 : -.6) && !b.lame.dedans) {
     const m = melanger(a, b, .5), haut = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1];
-    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : b.lame.axe[0] < -.6 ? [.3, .06, -.95] : [.35, .75, -.56], g = somme(m.lame.garde, [6, haut ? 24 : 8, 0]);
+    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 || (b.vite && Math.abs(a.lame.axe[1]) + Math.abs(b.lame.axe[1]) < .2) ? [.98, .1, -.17] : [.1, .995, 0]) : b.lame.axe[0] < -.6 ? [.3, .06, -.95] : [.35, .75, -.56], g = somme(m.lame.garde, [6, haut ? 24 : 8, 0]);
     if (a.lame.dedans) tendre(m, b, g, axe);
     l = [a, etapeSabre(a, b, .5, g, axe), b];
   }
-  return l.slice(1).flatMap((p, i) => [...detour(l[i], p), p]).slice(0, -1);
+  return trancher(a, l.slice(1).flatMap((p, i) => [...detour(l[i], p), p]).slice(0, -1), b);
+}
+/** Dans une coupe, c'est le tranchant qui mène, jamais le dos : les poses de passage tournent la lame dans le sens du mouvement. */
+function trancher(a, l, b) {
+  const pointe = (p) => somme(p.lame.garde, uni(p.lame.axe), 110), vers = (p, q, axe) => { const d = somme(pointe(q), pointe(p), -1); return somme(d, axe, -sca(d, axe)); };
+  const fin = uni(b.lame.axe), arrivee = vers(l.at(-1) ?? a, b, fin);
+  if (!b.vite || b.lame.dedans || sca(uni(arrivee), uni(b.lame.tranchant)) < .3) return l; // on arme, on ne coupe pas
+  return l.map((p, i) => { const d = vers(p, l[i + 1] ?? b, uni(p.lame.axe)); return Math.hypot(...d) < 20 ? p : { ...p, lame: { ...p.lame, tranchant: uni(d) } }; });
 }
 /** Les deux personnages avancent ensemble : si un seul fait un détour, l'autre suit son trajet normal. */
 function lisser(etapes) {
@@ -205,7 +212,7 @@ export const SABRE = {
   yokoguruma: geste("Coupe horizontale", K("D", "yokoD"), [
     e("En garde, le sabre devant soi.", K("D", "chudan")),
     e("Le sabre passe sur le côté gauche, lame à l’horizontale.", K("D", "yokoG")),
-    e("La lame tourne à plat, de gauche à droite, comme une roue couchée.", K("D", "estoc", v), K("D", "yokoD", v)),
+    e("La lame tourne à plat, de gauche à droite, comme une roue couchée.", K("D", "estoc", { fil: [0, 0, 1], ...v }), K("D", "yokoD", v)),
   ]),
   yokomenuchi: geste("Vers la tempe", K("D", "tempeD"), coupe("La lame descend légèrement en biais et s’arrête à hauteur de tempe.", "hautD", "tempeD")),
   "happo-giri": geste("Quatre directions, puis les diagonales", K("D", "coupe"), [

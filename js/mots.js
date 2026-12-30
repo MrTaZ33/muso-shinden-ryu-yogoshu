@@ -673,7 +673,7 @@ export const MOTS = [
         dessin: "Une flèche plantée au centre d’une cible." },
       { romaji: "Gyakute in’yô shintai", kanji: "逆手陰陽進退", kana: "ぎゃくていんようしんたい", dire: "guya-kou-té in’-yô chin’-taï", sens: "Variante d’in’yô shintai avec la main inversée",
         morceaux: [["逆手", "main inversée"], ["陰陽", "ombre et lumière, yin et yang"], ["進", "avancer"], ["退", "reculer"]],
-        definition: "Une variante d’in’yô shintai : même début, mais la suite est renversée.",
+        definition: "Une variante d’in’yô shintai : même début, mais la deuxième attaque vise la jambe. La lame ressort très bas et protège le côté de la jambe droite.",
         dessin: "Un soleil rouge au-dessus de l’eau ; son reflet est une lune pâle." },
     ],
     verifie: false,

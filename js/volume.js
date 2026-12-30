@@ -249,7 +249,7 @@ function prises(s, c) {
   if (s.lame) {
     const { garde, dir, tranchant } = s.lame;
     // Le creux du pouce sur le dos du sabre, les doigts en biais vers le tranchant.
-    autour(loin(garde, dir, -54, -4), dir, unite(plus(tranchant, perp(plus(avant, dir, .4), tranchant), .5)));
+    autour(loin(garde, dir, -54, -4), s.inverse && c === "d" ? dir.map((v) => -v) : dir, unite(plus(tranchant, perp(plus(avant, dir, .4), tranchant), .5)));
     const travers = vec(dir, tranchant);
     r.push({ d: loin(garde, dir, 25, 144), x: travers.map((v) => v * -cote), n: tranchant, f: .22, ecart: 5 });
   }
@@ -279,7 +279,7 @@ function tenueMain(s, c) {
   return { m, ecart, x, n, f, serre };
 }
 
-const articule = (pose) => Object.assign(squelette(pose), { paumes: pose.paumes });
+const articule = (pose) => Object.assign(squelette(pose), { paumes: pose.paumes, inverse: pose.inverse });
 
 /** Les poses viennent du dessin à plat, où la main flotte un peu au-dessus de la cuisse : ici elle s'y pose vraiment. */
 function mainsAuContact(pose) {

@@ -1,4 +1,4 @@
-// Moment caractéristique de chaque kata de Muso Shinden Ryu (pas le kata entier).
+// Katas de Muso Shinden Ryu : Shoden en entier ; Chuden et Okuden, le moment caractéristique seulement.
 // Rédigé sans relecture : à vérifier par le professeur.
 import { K } from "./poses.js";
 import { e, geste, horizontale, verticale } from "./gestes-sabre.js";
@@ -8,67 +8,137 @@ const moment = (cle, etapes, zoom) => geste("Moment clé", cle, etapes, zoom);
 const assis = (o) => e("En tate hiza, le sabre à la ceinture.", K("tate", "fourreau", o));
 const mains = "Les deux mains viennent au sabre.";
 const finir = (j = "GG", o = {}, texte = "Le sabre passe au-dessus de la tête et coupe à la verticale.") => e(texte, K(j, "epaule", o), ...verticale(j, o, j[0] === "G" && j.length > 1 ? "coupeBasse" : "coupe"));
-/** Assis dans une autre direction, on se tourne vers l'adversaire en dégainant. */
-const tourne = (depart, jambes, assise, texte) => moment(K(jambes, "nuki"), [
-  e(assise, K("seiza", "fourreau", { cap: depart })),
-  e(mains, K("seiza", "saisie", { cap: depart })),
-  e(texte, K("deux", "tire", { cap: depart / 2 })),
-  e(`Le pied ${jambes === "GG" ? "droit" : "gauche"} avance et la lame coupe à l’horizontale.`, K(jambes, "nuki", v)),
-  finir(jambes),
-], 1.05);
 
-const inyo = (retour) => [
-  e("En seiza, le sabre à la ceinture.", K("seiza", "saisie", { x: -30 })),
-  e("On se lève en avançant, la lame coupe à l’horizontale.", K("deux", "tire", { x: -30 }), K("D", "nuki", { ...v })),
-  e("Le pied gauche avance, coupe verticale.", K("G", "epaule", { x: 40 }), ...verticale("G", { x: 40 })),
-  retour,
+/* --- Shoden : katas complets, d'après l'explication d'Ôta Ryûhô relue par Nakayama Hakudô (Iai tokuhon, 1934) --- */
+const kata = (cle, etapes, zoom = .85) => geste("Kata complet", cle, etapes, zoom);
+// Côté : pied devant à genoux, genoux rapprochés, debout pied devant, pieds changés, genou posé au rengainé
+const DROIT = { pied: "droit", genou: "gauche", avance: "AD", serre: "GG", devant: "D", change: "G", pose: "GD" };
+const GAUCHE = { pied: "gauche", genou: "droit", avance: "AG", serre: "GD", devant: "G", change: "D", pose: "GG" };
+const enSeiza = (texte, o) => [e(texte, K("seiza", "fourreau", o)), e("Les deux mains viennent au sabre, le pouce gauche pousse la garde.", K("seiza", "saisie", o))];
+/** Après la coupe horizontale : on arme en avançant sur le genou, puis on coupe avec le pied. */
+const poursuivre = (c, x = 0) => [
+  e("La pointe passe au-dessus de l’épaule gauche, comme un estoc vers l’arrière.", K(c.avance, "epaule", { x })),
+  e(`Le genou ${c.genou} avance jusqu’au talon ${c.pied}. La main gauche rejoint la poignée au-dessus de la tête.`, K(c.serre, "jodan", { x: x + 34 })),
+  e(`Le pied ${c.pied} avance et la lame coupe à la verticale, en même temps.`, K(c.avance, "milieu", { x: x + 34, ...v }), K(c.avance, "coupeBasse", { x: x + 34, ...v })),
 ];
-const riposte = (o) => K("G", "nukiBas", o);
+/** Grand chiburi, changement de pieds, rengainé. `p` : où est posé le pied de devant ; `sol` : le genou descend au rengainé. */
+const terminer = (c, p, sol = true) => [
+  e("La main gauche va à la hanche. La main droite s’ouvre sur le côté, puis vient près de la tempe.", ...["cote", "tempe"].map((l) => K(sol ? c.avance : c.devant, l, { x: p - (sol ? 34 : 36) }))),
+  e(sol ? "Grand chiburi : on se lève et le sabre s’abat en diagonale, vers l’avant droit." : "Grand chiburi, debout : le sabre s’abat en diagonale, vers l’avant droit.", K(c.devant, "chiburi", { x: p - 36, ...v })),
+  e(`Changement de pieds : le ${c.genou} rejoint le ${c.pied}, puis le ${c.pied} recule.`, K("debout", "chiburi", { x: p }), K(c.change, "chiburi", { x: p - 36 })),
+  e("La main gauche couvre l’entrée du fourreau, le dos de la lame s’y pose près de la garde.", K(c.change, "dos", { x: p - 36 })),
+  e("La lame glisse jusqu’à la pointe, qui entre dans le fourreau.", K(c.change, "rentre", { x: p - 36 })),
+  sol ? e(`Le sabre rentre lentement pendant que le genou ${c.pied} descend au sol.`, K(c.pose, "saisie", { x: p })) : e("Le sabre rentre lentement. On reste debout.", K(c.change, "saisie", { x: p - 36 })),
+  e("On se relève, pieds joints. La main droite quitte la poignée, l’attention reste.", K("debout", "saisie", { x: p }), K("debout", "fourreau", { x: p })),
+];
+/** Rengainé en prise inversée. `p` : où est posé le pied droit, devant. */
+const inverse = { inverse: true };
+const terminerInverse = (p) => [
+  e("Le pied gauche recule. Le bout de la lame vient au-dessus du genou droit.", K("D", "surGenou", { x: p - 36 })),
+  e("La main droite reprend la poignée par-dessus, en prise inversée.", K("D", "surGenou", { x: p - 36, d: [50, 14, 20] }), K("D", "surGenou", { x: p - 36, ...inverse })),
+  ...rentrerInverse("D", p - 36, "GG", p, "gauche"),
+];
+const rentrerInverse = (j, x, bas, p, genou) => [
+  e("La main gauche va au fourreau. Le sabre se retourne, la pointe vers l’épaule gauche.", K(j, "retourne", { x, ...inverse })),
+  e(j === bas ? "La pointe entre et le sabre rentre lentement, genou au sol." : `La pointe entre et le sabre rentre lentement, pendant que le genou ${genou} descend au sol.`, K(j, "rentre", { x, ...inverse }), K(bas, "saisie", { x: p, ...inverse })),
+  e("On se relève, pieds joints. La main droite quitte la poignée, l’attention reste.", K("debout", "saisie", { x: p, ...inverse }), K("debout", "fourreau", { x: p })),
+];
+const premier = (o = {}) => [
+  e("Les hanches montent, les orteils se replient, la lame commence à sortir.", K("leve", "saisie", o), K("deux", "tire", o)),
+  e("Le pied droit se pose devant et la lame coupe à l’horizontale, à hauteur des yeux de l’adversaire assis.", K("AD", "nuki", { ...o, ...v })),
+];
+/** Assis dans une autre direction, on se tourne vers l'adversaire en dégainant. */
+const tourne = (depart, c, assise, texte) => kata(K(c.avance, "nuki"), [
+  ...enSeiza(assise, { cap: depart }),
+  e(texte, K("deux", "tire", { cap: depart / 2 }), K(c.avance, "tire")), // le corps a fini de tourner avant la coupe
+  e(`Le pied ${c.pied} se pose devant et la lame coupe à l’horizontale.`, K(c.avance, "nuki", v)),
+  ...poursuivre(c), ...terminer(c, 68),
+]);
+/** In'yô shintai et sa variante : même début et même fin, seul change le deuxième dégainement. */
+const inyo = (cle, attaque) => kata(cle, [
+  ...enSeiza("En seiza, face à l’adversaire."), ...premier(),
+  e("Il recule et évite la coupe. On se lève, le pied gauche rejoint le droit, le sabre monte.", K("AD", "epaule"), K("debout", "jodan", { x: 34 })),
+  e("Le pied gauche avance d’un pas, coupe verticale.", K("G", "milieu", { x: 64, ...v }), K("G", "coupe", { x: 64, ...v })),
+  e("Petit chiburi : main gauche à la hanche, le sabre s’écarte à droite pendant que le genou droit descend.", K("GD", "petitChiburi", { x: 100, ...v })),
+  e("Le dos de la lame se pose sur l’entrée du fourreau, puis la pointe entre.", K("GD", "dos", { x: 100 }), K("GD", "rentre", { x: 100 })),
+  e("Le sabre rentre pendant que le pied gauche revient lentement vers soi.", K("replie", "saisie", { x: 100 })),
+  ...attaque,
+  e("Le sabre passe au-dessus de la tête, le genou gauche se pose.", K("FD", "epaule", { x: 20 }), K("GG", "jodan", { x: 70 })),
+  e("Le pied droit avance, coupe verticale.", K("AD", "milieu", { x: 70, ...v }), K("AD", "coupeBasse", { x: 70, ...v })),
+  ...terminer(DROIT, 104),
+], .75);
 
 export const KATAS = {
-  /* Shoden */
-  shohatto: moment(K("GG", "nuki"), [e("En seiza, face à l’adversaire.", K("seiza", "fourreau")), e(mains, K("seiza", "saisie")), ...horizontale, finir()]),
-  sato: tourne(90, "GD", "En seiza, l’adversaire est sur la gauche.", "On se tourne vers la gauche, la lame commence à sortir."),
-  uto: tourne(-90, "GG", "En seiza, l’adversaire est sur la droite.", "On se tourne vers la droite, la lame commence à sortir."),
-  atarito: tourne(180, "GD", "En seiza, l’adversaire est derrière.", "On fait demi-tour par la gauche, la lame commence à sortir."),
-  "inyo-shintai": moment(K("G", "coupe"), inyo(e("L’adversaire attaque encore : on recule, et la lame ressort pour protéger la jambe.", K("G", "saisie", { x: 20 }), K("D", "tire", { x: 0 }), K("G", "nukiBas", { x: -30, tronc: 8, ...v }))), .95),
-  gyakuteinyoshintai: moment(riposte(), inyo(e("Un autre adversaire arrive dans le dos : on se retourne et on dégaine de nouveau.", K("G", "saisie", { x: 40 }), K("lateral", "tire", { x: 40, cap: 90 }), K("D", "nuki", { x: 20, cap: 180, ...v }))), .95),
-  ryuto: moment(K("G", "uke"), [
-    e("En seiza, l’attaque vient de la gauche.", K("seiza", "saisie", { cap: 90 })),
-    e("On se lève en dégainant vers le haut : l’attaque glisse sur la lame.", K("deux", "tire", { cap: 60 }), K("G", "uke", { cap: 20 })),
-    e("Le corps se tourne vers l’adversaire, le sabre passe au-dessus de la tête.", K("G", "jodan")),
-    e("Coupe en diagonale.", K("D", "milieu", v), K("D", "kesaG", v)),
+  /* Shoden : complets */
+  shohatto: kata(K("AD", "nuki"), [...enSeiza("En seiza, face à l’adversaire."), ...premier(), ...poursuivre(DROIT), ...terminer(DROIT, 68)]),
+  sato: tourne(90, GAUCHE, "En seiza, l’adversaire est sur la gauche.", "On pivote vers la gauche sur le genou droit, la lame commence à sortir."),
+  uto: tourne(-90, DROIT, "En seiza, l’adversaire est sur la droite.", "On pivote vers la droite sur le genou gauche, la lame commence à sortir."),
+  atarito: tourne(180, GAUCHE, "En seiza, l’adversaire est derrière.", "On fait demi-tour par la gauche sur le genou droit, la lame commence à sortir."),
+  "inyo-shintai": inyo(K("G", "coupe"), [
+    e("Un autre adversaire attaque : le pied gauche recule d’un grand pas, à demi levé, la lame ressort et coupe à la taille.", K("FD", "tire", { x: 20 }), K("FD", "nukiTaille", { x: 20, ...v })),
   ]),
-  junto: moment(K("D", "hautD"), [
-    e("On se lève lentement, sans bruit.", K("seiza", "saisie"), K("deux", "saisie")),
-    e("La lame sort doucement et se place près de l’épaule droite.", K("GG", "tire"), K("G", "hautD")),
-    e("On attend, immobile.", K("G", "hautD")),
-    e("Une seule coupe, en diagonale, retenue à la fin.", K("D", "milieu", v), K("D", "kesaG", v)),
+  gyakuteinyoshintai: inyo(K("FD", "gardeJambe"), [
+    e("Un autre adversaire vise la jambe : le pied gauche recule d’un grand pas, la lame ressort très bas.", K("FD", "tire", { x: 20 })),
+    e("Elle se place le long de la jambe droite, pointe en bas, et arrête le coup.", K("FD", "nukiBas", { x: 20, ...v }), K("FD", "gardeJambe", { x: 20, tronc: 6, ...v })),
   ]),
-  gyakuto: moment(K("G", "nukiHaut"), [
-    e("En seiza, l’adversaire attaque de face.", K("seiza", "saisie")),
-    e("On se lève en dégainant vers le haut, et on recule pour laisser passer sa coupe.", K("deux", "tire"), K("G", "nukiHaut", { x: -30 })),
-    e("Première coupe, vers la tête.", K("D", "jodan"), K("D", "tempeD", v)),
-    e("On avance encore : deuxième coupe, jusqu’en bas.", K("D", "jodan", { x: 30 }), K("D", "milieu", { x: 30, ...v }), K("D", "coupe", { x: 30, ...v })),
-  ], 1.0),
-  seichuto: moment(K("D", "nukiHaut"), [
-    e("En seiza, le buste légèrement penché.", K("seiza", "saisie", { tronc: 10 })),
-    e("L’adversaire va couper : la lame sort en montant.", K("deux", "tire")),
-    e("Elle coupe en diagonale vers le haut, à hauteur des avant-bras.", K("D", "nukiHaut", v)),
-    e("Un pas, coupe verticale.", ...verticale("G", { x: 50 })),
-  ], 1.0),
-  koranto: moment(K("D", "nuki"), [
-    e("Debout, on suit un adversaire qui s’éloigne.", K("debout", "saisie", { x: -90 })),
-    e("Les pas s’accélèrent, le buste bas.", K("D", "saisie", { x: -60, tronc: 8 }), K("G", "saisie", { x: -10, tronc: 10 })),
-    e("La lame coupe à l’horizontale en pleine course.", K("G", "tire", { x: 0, tronc: 6 }), K("D", "nuki", { x: 50, ...v })),
-    e("Un pas de plus, coupe verticale.", ...verticale("D", { x: 80 })),
-  ], .85),
-  batto: moment(K("deux", "jodan"), [
-    e("En seiza, face à l’adversaire, tout près.", K("seiza", "fourreau")),
-    e(mains, K("seiza", "saisie")),
-    e("Les hanches se lèvent, la lame sort vers le haut.", K("deux", "tire"), K("deux", "nukiHaut")),
-    e("Sans avancer, coupe verticale, les deux genoux au sol.", ...verticale("deux", {}, "coupeBasse")),
+  ryuto: kata(K("G", "uke"), [
+    ...enSeiza("En seiza, de profil. L’attaque vient de la gauche.", { cap: 90 }),
+    e("La tête se tourne vers la gauche. Le pied gauche avance, la main droite tire le sabre par-dessus.", K("AG", "tire", { cap: 80 })),
+    e("La lame sort en montant : l’attaque glisse dessus, derrière l’épaule gauche.", K("G", "uke", { cap: 60 })),
+    e("On se lève, le pied droit s’ouvre en arrière, le sabre est comme porté sur l’épaule.", K("FG", "hautD", { cap: 45 })),
+    e("On pivote vers la gauche et le pied droit rejoint le gauche, genoux fléchis.", K("joints", "hautD", { cap: 8 })),
+    e("La main gauche accompagne : coupe en diagonale vers l’avant gauche, à la taille.", K("joints", "milieu", v), K("joints", "kesaG", v)),
+    ...terminerInverse(6),
   ]),
+  junto: kata(K("debout", "epauleD"), [
+    ...enSeiza("En seiza. Tout ce kata se fait lentement, sans bruit."),
+    e("On pivote vers la droite sur le genou gauche, le pied droit un peu devant, la lame sort à moitié.", K("GG", "tire", { cap: 60 })),
+    e("On se lève en finissant de dégainer, les pieds se rejoignent, face à l’avant.", K("debout", "epauleD")),
+    e("On attend, immobile, le poing droit devant l’épaule droite.", K("debout", "epauleD")),
+    e("Le pied droit avance, le sabre passe au-dessus de la tête.", K("debout", "jodan", { x: 4 })),
+    e("Une seule coupe, en diagonale vers la gauche, quand le pied se pose.", K("D", "milieu", { x: 30, ...v }), K("D", "kesaG", { x: 30, ...v })),
+    ...terminerInverse(66),
+  ]),
+  gyakuto: kata(K("debout", "jodan"), [
+    ...enSeiza("En seiza. L’adversaire va couper de face."),
+    e("Le pied droit avance d’un pas, la lame sort à moitié.", K("AD", "tire")),
+    e("On se lève en ramenant le pied droit au gauche : son sabre passe dans le vide, le nôtre est au-dessus de la tête.", K("debout", "jodan", { x: -58 })),
+    e("Le pied droit avance, première coupe, arrêtée à hauteur de poitrine.", K("D", "milieu", { x: -28, ...v }), K("D", "poitrine", { x: -28, ...v })),
+    e("Il recule : on le poursuit, pied gauche devant, le sabre remonte.", K("G", "jodan", { x: 38 })),
+    e("Le pied droit avance, deuxième coupe, jusqu’à la taille.", K("D", "milieu", { x: 104, ...v }), K("D", "coupe", { x: 104, ...v })),
+    e("Le pied gauche rejoint le droit, puis le droit recule. Le sabre remonte : on reste prêt.", K("debout", "coupe", { x: 140 }), K("G", "jodan", { x: 104 })),
+    e("Le genou droit descend lentement, le sabre s’abaisse.", K("GD", "coupeBasse", { x: 140 })),
+    e("La main droite passe en prise inversée, la gauche vient sur le dos de la lame.", K("GD", "acheveRetenu", { x: 140, ...inverse })),
+    e("Un dernier estoc vers l’avant, puis le sabre se retire un peu vers le haut.", K("GD", "acheve", { x: 140, ...inverse }), K("GD", "acheveRetenu", { x: 140, ...inverse })),
+    ...rentrerInverse("GD", 140, "GD", 140),
+  ], .7),
+  seichuto: kata(K("FD", "nukiBras"), [
+    ...enSeiza("En seiza, de profil. L’attaque vient de la droite.", { cap: -90 }),
+    e("On pivote vers la droite sur le genou gauche, la lame commence à sortir.", K("deux", "tire", { cap: -45 })),
+    e("Le pied droit avance d’un pas. À demi levé, on coupe l’avant-bras de l’adversaire.", K("FD", "nukiBras", v)),
+    e("Le pied gauche rejoint le droit, le sabre passe au-dessus de la tête.", K("FD", "epaule"), K("debout", "jodan", { x: 50 })),
+    e("Le pied droit avance, coupe verticale, debout.", K("D", "milieu", { x: 80, ...v }), K("D", "coupe", { x: 80, ...v })),
+    ...terminer(DROIT, 116, false),
+  ]),
+  koranto: kata(K("D", "nuki"), [
+    e("Debout. L’adversaire s’enfuit, on part à sa poursuite.", K("debout", "fourreau", { x: -120 })),
+    e("Le pied gauche avance, les mains viennent au sabre.", K("G", "saisie", { x: -90 })),
+    e("Le pied droit avance et la lame coupe à l’horizontale.", K("G", "tire", { x: -84 }), K("D", "nuki", { x: -24, ...v })),
+    e("Un pas du gauche, le sabre passe au-dessus de la tête.", K("D", "epaule", { x: -10 }), K("G", "jodan", { x: 42 })),
+    e("Un pas du droit, coupe verticale, debout.", K("D", "milieu", { x: 108, ...v }), K("D", "coupe", { x: 108, ...v })),
+    ...terminer(DROIT, 144, false),
+  ], .65),
+  batto: kata(K("serres", "jodan"), [
+    ...enSeiza("En seiza, face à l’adversaire, tout près."),
+    e("Les hanches montent, la lame sort vers le haut.", K("leve", "saisie"), K("deux", "tire")),
+    e("Le poing droit vient devant le front, la pointe le long du bras gauche. Les genoux se resserrent.", K("serres", "epaule")),
+    e("La main gauche rejoint la poignée, le sabre est au-dessus de la tête.", K("serres", "jodan")),
+    e("Les genoux s’ouvrent d’un coup, sans avancer : coupe verticale, jusqu’à deux largeurs de main du sol.", K("ouverts", "milieu", v), K("ouverts", "coupeSol", v)),
+    e("Petit chiburi : main gauche à la hanche, le sabre s’écarte à droite.", K("ouverts", "petitChiburi", v)),
+    e("Le dos de la lame se pose sur l’entrée du fourreau, puis la pointe entre.", K("ouverts", "dos"), K("ouverts", "rentre")),
+    e("Le sabre rentre lentement et on se rassoit sur les talons.", K("deux", "saisie"), K("leve", "saisie"), K("seiza", "saisie")),
+    e("La main droite quitte la poignée, l’attention reste.", K("seiza", "fourreau")),
+  ], 1),
 
   /* Chuden */
   yokogumo: moment(K("GG", "nuki"), [assis(), e(mains, K("tate", "saisie")), e("Le pied droit avance et la lame coupe à l’horizontale.", K("deux", "tire"), K("GG", "nuki", v)), finir()]),
@@ -110,7 +180,7 @@ export const KATAS = {
   ]),
   namikaeshi: moment(K("D", "nuki"), [
     e("En tate hiza. L’adversaire est derrière.", K("tate", "saisie", { cap: 180 })),
-    e("On se lève en faisant demi-tour par la gauche, comme une vague qui revient.", K("deux", "tire", { cap: 90 })),
+    e("On se lève en faisant demi-tour par la gauche, comme une vague qui revient.", K("deux", "tire", { cap: 90 }), K("GG", "tire")),
     e("Le pied gauche recule, la lame coupe à l’horizontale.", K("D", "nuki", v)),
     finir("GG"),
   ]),
@@ -130,7 +200,7 @@ export const KATAS = {
   /* Okuden, assis */
   kasumi: moment(K("GG", "yokoG"), [
     assis(), e("Le pied droit avance, la lame coupe à l’horizontale.", K("deux", "saisie"), K("deux", "tire"), K("GG", "nuki", v)),
-    e("Sans s’arrêter, elle se retourne et revient plus bas, de droite à gauche.", K("GG", "nukiBas"), K("GG", "kesaG", { x: 14, ...v })),
+    e("Sans s’arrêter, elle se retourne et revient plus bas, de droite à gauche.", K("GG", "nukiBas"), K("GG", "nukiBas", { fil: [.6, .1, -.8] }), K("GG", "kesaG", { x: 14, ...v })),
     finir(),
   ]),
   sunegakoi: moment(K("D", "nukiBas"), [
@@ -185,7 +255,7 @@ export const KATAS = {
   ], 1.05),
   somakuri: moment(K("D", "kesaD"), [
     e("Un seul adversaire, qui recule sans cesse.", K("debout", "saisie", { x: -100 })),
-    e("La lame sort et coupe en avançant.", K("G", "tire", { x: -80 }), K("D", "tempeD", { x: -50, ...v })),
+    e("La lame sort et coupe en avançant.", K("G", "tire", { x: -80 }), K("G", "jodan", { x: -70 }), K("D", "tempeD", { x: -50, ...v })),
     e("Les coupes s’enchaînent, d’un côté puis de l’autre, à chaque pas.", K("D", "hautD", { x: -20 }), K("D", "kesaG", { x: -20, ...v }), K("D", "hautG", { x: 10 }), K("D", "kesaD", { x: 10, ...v }), K("D", "yokoG", { x: 40 }), K("D", "yokoD", { x: 40, ...v })),
     e("Dernière coupe, à la verticale.", ...verticale("D", { x: 70 })),
   ], .82),

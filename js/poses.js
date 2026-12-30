@@ -103,6 +103,7 @@ const miroir = (p) => { const m = ([x, y, z]) => [x, y, -z], j = (q) => ({ ...q,
 const appuiD = { ...debout, hanche: [6, 169], ouverture: .15, jambes: { g: jambe(-30, 17, -12, 26), d: jambe(36, 10, 12) } };
 const fenteD = { ...debout, hanche: [8, 150], ouverture: .15, jambes: { g: jambe(-52, 28, -12, 60), d: jambe(50, 10, 12) } };
 const longD = { ...debout, hanche: [24, 160], ouverture: .15, jambes: { g: jambe(-30, 20, -12, 34), d: jambe(76, 10, 12) } };
+const avanceD = { ...genouGauche, hanche: [22, 100], jambes: { g: jambe(-58, 30, -13, 72, 0, -4), d: jambe(34, 10, 13) } };
 const JAMBES = {
   debout, D: appuiD, G: miroir(appuiD), FD: fenteD, FG: miroir(fenteD), LD: longD,
   GG: genouGauche, GD: miroir(genouGauche), deux: deuxGenoux, seiza: mainsPosees, tate: tateAssis, leve: descente,
@@ -110,6 +111,11 @@ const JAMBES = {
   croise: { ...debout, hanche: [4, 170], ouverture: .1, jambes: { g: jambe(-8, 12, 12, 14), d: jambe(20, 10, -33) } },
   pointes: { ...debout, hanche: [6, 188], ouverture: .1, jambes: { g: jambe(0, 27, -9, 55), d: jambe(0, 27, 9, 55) } },
   bas: { ...debout, hanche: [-26, 118], tronc: 22, ouverture: .25, jambes: { g: jambe(-26, 16, -12, 24), d: jambe(20, 10, 12) } },
+  AD: avanceD, AG: miroir(avanceD), // un genou au sol, l'autre pied un pas devant
+  joints: { ...debout, hanche: [-2, 160], ouverture: .8, jambes: { g: jambe(0, 10, -10), d: jambe(6, 10, 10) } },
+  serres: { ...deuxGenoux, ouverture: .05, jambes: { g: jambe(-58, 30, -9, 72), d: jambe(-58, 30, 9, 72) } },
+  ouverts: { ...deuxGenoux, hanche: [18, 96], ouverture: .55, jambes: { g: jambe(-58, 30, -17, 72), d: jambe(-58, 30, 17, 72) } },
+  replie: { ...miroir(genouGauche), hanche: [2, 96], jambes: { g: jambe(-14, 12, -14, 12), d: jambe(-58, 30, 13, 72) } },
   rampe: { ...deuxGenoux, hanche: [2, 92], tronc: 62 },
 };
 /** Lame : position de la garde par rapport à la hanche, direction de la pointe, tranchant, main gauche. Dans les coupes, le bras droit est presque tendu. */
@@ -143,6 +149,17 @@ const LAMES = {
   nukiBas: [[88, 12, 66], [.8, -.45, .5], [-.5, -.2, .8], "fourreau"],
   nukiHaut: [[114, 126, 34], [.62, .75, .15], [-.6, .6, .3], "fourreau"],
   nukiKesa: [[96, 18, 58], [.75, -.4, .5], [-.3, -.7, .6], "fourreau"],
+  nukiTaille: [[100, 46, 84], [.8, -.06, .6], [-.6, 0, .8], "fourreau"],
+  nukiBras: [[108, 84, 34], [.85, .45, -.2], [-.1, .4, .9], "fourreau"],
+  gardeJambe: [[50, 0, 46], [.35, -.9, .2], [.9, .35, 0], "fourreau"],
+  epauleD: [[16, 62, 44], [-.3, .93, .2], [.9, .35, 0], "fourreau"],
+  poitrine: [[108, 50, 0], [1, .14, 0], [.14, -1, 0]],
+  coupeSol: [[86, -4, 0], [1, -.4, 0], [-.4, -1, 0]],
+  // rengainé en prise inversée
+  surGenou: [[66, 6, -26], [.3, -.72, .62], [1, .1, 0]],
+  retourne: [[54, 34, 4], [-.4, .75, -.5], [.8, .5, 0], "fourreau"],
+  acheveRetenu: [[24, 64, 18], [.75, -.6, -.1], [-.6, -.75, 0], "lame"],
+  acheve: [[42, 48, 18], [.75, -.62, -.1], [-.6, -.75, 0], "lame"],
   epaule: [[34, 118, -26], [-.93, -.18, -.3], [0, 1, 0], "fourreau"], // la lame passe à gauche de la tête, sans la toucher
   uke: [[42, 126, 22], [-.38, -.42, -.8], [.2, .8, -.5], "fourreau"],
   sol: [[70, 14, 40], [.55, -.8, .4], [-.7, -.5, 0], "fourreau"],
@@ -158,7 +175,7 @@ const DANS = { fourreau: 0, saisie: 0, tire: 1, rentre: 1, dos: 1 };
 /**
  * Pose complète. `j` : clé de JAMBES ; `l` : clé de LAMES, ou fourreau (main droite libre), saisie (main à la poignée),
  * tire (lame presque sortie), dos (le dos de la lame sur l'entrée du fourreau).
- * Options : x, z, cap, tronc, tete, vite, biki (fourreau tiré en arrière), d / g (mains imposées, depuis la hanche), autre.
+ * Options : fil (tranchant imposé), inverse (main droite en prise inversée), x, z, cap, tronc, tete, vite, biki (fourreau tiré en arrière), d / g (mains imposées, depuis la hanche), autre.
  */
 export function K(j, l, o = {}) {
   const b = JAMBES[j], tronc = o.tronc ?? b.tronc, t = tronc * Math.PI / 180, h = [...(o.hanche ?? b.hanche)];
@@ -175,6 +192,7 @@ export function K(j, l, o = {}) {
     fil = l === "tire" ? [0, .5, -.8] : l === "rentre" || l === "dos" ? [1, .15, 0] : [0, 1, 0];
     gauche = "fourreau";
   }
+  if (o.fil) fil = o.fil;
   const sur = (d) => garde.map((v, i) => v - axe[i] * d);
   const tenueD = l !== "fourreau" && !o.d, tenueG = !o.g && (gauche === "poignee" || gauche === "lame"), ecartG = gauche === "lame" ? -62 : 42;
   // La lame se rapproche jusqu'à ce que les deux bras l'atteignent.
@@ -189,7 +207,7 @@ export function K(j, l, o = {}) {
   const jambes = Object.fromEntries(["g", "d"].map((c) => [c, { ...b.jambes[c], vers: b.jambes[c].vers ?? [1, -.15, (c === "g" ? -1 : 1) * b.ouverture] }]));
   return {
     yeux: 1, hanche: h, tronc, tete: o.tete ?? 0, ouverture: b.ouverture, jambes, coudes: o.coudes ?? [-.3, -1, .8],
-    cap: o.cap ?? 0, x: o.x ?? 0, z: o.z ?? 0, vite: !!o.vite,
+    cap: o.cap ?? 0, x: o.x ?? 0, z: o.z ?? 0, vite: !!o.vite, inverse: !!o.inverse,
     sabre: { garde: entree, axe: sens, tranchant: [0, 1, 0], vide: true },
     lame: { garde, axe, tranchant: fil, dedans: l in DANS && l !== "dos" },
     prise: { d: [tenueD ? 1 : 0, 12], g: [tenueG ? 1 : 0, ecartG] },

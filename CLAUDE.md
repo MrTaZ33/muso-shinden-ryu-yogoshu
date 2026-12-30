@@ -8,7 +8,8 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - « Tu t'en souviens ? » : écran à part, une image au hasard sans son nom. `dessin` ne doit donc jamais contenir le nom du mot.
 - But : une fiche complète pour chacun des 194 mots (prononciation, kanji décomposés, définition, dessin). Un dessin par mot qui n'est pas un geste.
 - Mots de geste : personnage articulé (`js/figure.js`) qui exécute l'action exacte, lecture, ralenti, étape par étape. Affiché en vraie 3D (choix validé sur Seiza le 2026-12-30), qu'on tourne et agrandit ; le dessin à plat reste en comparaison et en secours. Le bloc sous l'animation garde une hauteur fixe. L'image de mémoire passe plus bas dans la fiche.
-- Katas : image du nom, plus une animation du geste clé (pas le kata entier).
+- Katas : image du nom, plus une animation. **Shoden : les douze katas en entier**, du départ au rengainé (demande du 2026-12-30), d'après l'Iai tokuhon de 1934 (https://rickardvh.github.io/budo-notes/iaido/msr/shoden.html). Chuden et Okuden : le geste clé seulement.
+- Sabre : le tranchant mène toujours la coupe, bras droit presque tendu, et la lame ne traverse ni la tête ni le corps (`tests/sabre.test.js`).
 - Les 194 fiches sont complètes. Seules les étapes de « Saluts et ordres » ont été validées par l'utilisateur ; les autres gestes ont été animés sans validation préalable, à sa demande (« full auto »). Corriger sur ses retours.
 - École : Muso Shinden Ryu uniquement (pas de Seitei).
 - Définitions **reformulées** à partir du glossaire de la FEI, toujours cité comme source. Ne pas copier ses phrases.
@@ -24,7 +25,7 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - `js/dessins.js` : une fonction SVG par mot, repère 400 × 480, coin haut droit libre pour le cartouche
 - `js/glossaire.js` : logique pure, testée
 - `js/figure.js` : corps en 3D projeté à plat ; `js/poses.js` : poses (`K(jambes, lame, options)` assemble une pose au sabre) ; `js/gestes.js`, `gestes-sabre.js`, `gestes-katas.js` : étapes ; `js/lecteur.js` : commandes
-- `js/volume.js` : le même squelette habillé en 3D (corps, tenue, sabre, cadrage) ; `js/lib/three.js` : parties utiles de Three.js, fabriquées par `outils/three.mjs` (à relancer pour ajouter une classe). `paumes` dans une pose impose l'orientation des mains
+- `js/volume.js` : le même squelette habillé en 3D (corps, tenue, sabre, cadrage) ; `js/lib/three.js` : parties utiles de Three.js, fabriquées par `outils/three.mjs` (à relancer pour ajouter une classe). `paumes` dans une pose impose l'orientation des mains, `inverse` met la main droite en prise inversée
 - `js/app.js` : affichage, navigation par `#/`, audio
 - `sw.js` : hors ligne ; ajouter tout nouveau fichier à `FICHIERS`
 

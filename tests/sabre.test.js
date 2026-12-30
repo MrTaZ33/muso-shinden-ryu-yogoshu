@@ -28,3 +28,24 @@ test("le sabre ne traverse ni la tête ni le corps, dans aucun geste", () => {
   }
   assert.deepEqual(pb, []);
 });
+
+test("le tranchant mène les coupes, jamais le dos de la lame", () => {
+  const pb = [], sansCoupe = ["wakinokamae", "makiotoshi"]; // une garde, un enroulement
+  for (const [id, g] of Object.entries(GESTES)) for (const v of sansCoupe.includes(id) ? [] : g.versions) {
+    const poses = v.etapes.flatMap((e) => e.poses);
+    for (const l of [poses, poses.map((p) => p.autre)]) for (let i = 0; i + 1 < l.length; i++) {
+      const a = l[i], b = l[i + 1];
+      if (!a?.lame || !b?.lame || a.lame.dedans || b.lame.dedans || !b.vite) continue;
+      if (a.prise.g[0] && !b.prise.g[0]) continue; // la main gauche lâche la poignée : chiburi
+      const mene = [];
+      for (let k = 0; k < 12; k++) {
+        const [s, m, t] = [k, k + .5, k + 1].map((q) => squelette(melanger(a, b, q / 12)).lame);
+        const pointe = (q) => plus(q.garde, q.dir, 110), d = plus(pointe(t), pointe(s), -1), w = plus(d, m.dir, -sca(d, m.dir)), n = Math.hypot(...w);
+        if (n > 4) mene.push(sca(w, m.tranchant) / n);
+      }
+      // Une coupe est un geste rapide qui arrive tranchant en avant ; les autres arment, bloquent ou piquent.
+      if (mene.length > 3 && mene.at(-1) > .6 && Math.min(...mene) < .2) pb.push(`${id}, pose ${i} : ${Math.min(...mene).toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(pb, []);
+});
