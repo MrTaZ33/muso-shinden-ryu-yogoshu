@@ -1,9 +1,16 @@
 // Gestes au sabre : phases du kata, coupes, gardes, déplacements, techniques à deux, temps.
 // Étapes non relues par le professeur : les fiches restent « À vérifier ».
-import { cible, melanger } from "./figure.js";
+import { cible, melanger, squelette } from "./figure.js";
 import { debout, K } from "./poses.js";
 
 export const e = (texte, ...poses) => ({ texte, poses });
+/** Coupe en dégainant : si le bras finit tendu, il l'est déjà quand la lame passe devant soi, sans se replier en chemin. */
+function tendre(m, b, garde, axe) {
+  const bras = (p, main) => { const { epaule } = squelette({ ...p, cap: 0, x: 0, z: 0 }).d; return main.map((q, i) => q - epaule[i]); };
+  if (Math.hypot(...bras(b, cible(b, "d"))) < 105) return;
+  const v = bras(m, garde.map((q, i) => q - axe[i] * 12)), k = Math.sqrt(Math.max(1, 106 ** 2 - v[1] ** 2)) / Math.hypot(v[0], v[2]);
+  garde[0] += v[0] * (k - 1); garde[2] += v[2] * (k - 1);
+}
 /** Si la lame doit presque se retourner, elle passe par le côté au lieu de basculer d'un coup : à plat vers la gauche en sortant du fourreau, sinon par le haut. */
 function lisser(etapes) {
   let avant = null;
@@ -12,7 +19,9 @@ function lisser(etapes) {
     const cos = a.lame.axe.reduce((s, v, i) => s + v * b.lame.axe[i], 0);
     if (cos > -.6 || b.lame.dedans) return [b];
     const m = melanger(a, b, .5), haut = a.prise.g[0] && b.prise.g[0] && a.prise.g[1] === b.prise.g[1];
-    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : [.35, .75, -.56], g = [m.lame.garde[0] + 6, m.lame.garde[1] + (haut ? 24 : 8), m.lame.garde[2]], sur = (d) => g.map((v, i) => v - axe[i] * d);
+    const axe = a.lame.dedans ? [.3, -.05, -.95] : haut ? (a.lame.axe[1] < -.4 ? [.98, .1, -.17] : [.1, .995, 0]) : [.35, .75, -.56], g = [m.lame.garde[0] + 6, m.lame.garde[1] + (haut ? 24 : 8), m.lame.garde[2]];
+    if (a.lame.dedans) tendre(m, b, g, axe);
+    const sur = (d) => g.map((v, i) => v - axe[i] * d);
     const mains = { ...m.mains, d: sur(12), ...(haut ? { g: sur(42) } : {}) };
     return [{ ...m, ...(m.autre ? { autre: { ...m.autre, mains: { g: cible(m.autre, "g"), d: cible(m.autre, "d") } } } : {}), vite: b.vite, prise: { d: [1, 12], g: haut ? [1, 42] : [0, 42] }, lame: { ...m.lame, garde: g, axe, dedans: false }, mains }, b];
   };

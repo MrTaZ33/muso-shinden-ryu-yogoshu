@@ -139,7 +139,7 @@ const LAMES = {
   pare: [[40, 112, 14], [.55, .8, -.1], [.8, -.5, 0]],
   tour: [[60, 34, 18], [.9, -.1, .3], [0, -.6, .8]],
   // une seule main sur la poignée
-  nuki: [[68, 75, 60], [.8, 0, .6], [-.6, 0, .8], "fourreau"],
+  nuki: [[104, 78, 88], [.8, 0, .6], [-.6, 0, .8], "fourreau"],
   nukiBas: [[62, 20, 48], [.8, -.45, .5], [-.5, -.2, .8], "fourreau"],
   nukiHaut: [[58, 112, 20], [.62, .75, .15], [-.6, .6, .3], "fourreau"],
   nukiKesa: [[64, 24, 44], [.75, -.4, .5], [-.3, -.7, .6], "fourreau"],
@@ -179,8 +179,8 @@ export function K(j, l, o = {}) {
   const tenueD = l !== "fourreau" && !o.d, tenueG = !o.g && (gauche === "poignee" || gauche === "lame"), ecartG = gauche === "lame" ? -62 : 42;
   // La lame se rapproche jusqu'à ce que les deux bras l'atteignent.
   if (!(l in DANS) || l === "tire" || l === "rentre") for (let i = 0; i < 60; i++) for (const [ok, d, z] of [[tenueD, 12, 23], [tenueG, ecartG, -23]]) if (ok) {
-    const m = sur(d), e = rel([0, 86, z]), v = m.map((q, k) => q - e[k]), n = Math.hypot(...v);
-    if (n > 108) garde = garde.map((q, k) => q - v[k] / n * (n - 107.5));
+    const m = sur(d), e = rel([0, 86, z]), v = m.map((q, k) => q - e[k]), n = Math.hypot(...v), allonge = l === "nuki" ? 109 : 107.5; // coupe à l'horizontale : bras tendu
+    if (n > allonge + .5) garde = garde.map((q, k) => q - v[k] / n * (n - allonge));
     if (m[1] < 10) garde = [garde[0], garde[1] + 10 - m[1], garde[2]];
   }
   if (l === "tire" || l === "rentre") axe = vers(garde);
