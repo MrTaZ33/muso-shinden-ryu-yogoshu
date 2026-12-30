@@ -207,7 +207,7 @@ export const KATAS = {
     e("On se retourne en dégainant : coupe vers celle de derrière.", K("lateral", "tire", { cap: -90 }), ...verticale("G", { cap: -180 })),
     e("On revient vers la première, coupe verticale.", K("lateral", "jodan", { cap: -90 }), ...verticale("D")),
   ], 1.0),
-  sodesurigaeshi: moment(K("D", "epaule", { d: [70, 70, 50], g: [70, 70, -50] }), [
+  sodesurigaeshi: moment(K("D", "cote", { g: [50, 64, -66] }), [
     e("L’adversaire est caché derrière la foule. La lame sort.", K("debout", "saisie", { x: -50 }), K("G", "tire", { x: -30 })),
     e("Les bras se croisent devant la poitrine, la lame le long du corps.", K("G", "epaule", { x: -20, g: [44, 62, 14] })),
     e("Les coudes s’ouvrent en avançant : on écarte les gens avec les manches.", K("D", "cote", { x: 14, g: [50, 64, -66] })),

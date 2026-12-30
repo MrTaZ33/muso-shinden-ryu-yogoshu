@@ -76,7 +76,7 @@ export const tateAssis = genou({ ...assis, hanche: [-48, 50], ouverture: .3, jam
 export const ouvert = (p) => genou(p, [1, -.15, p.ouverture]);
 
 export const fente = { ...debout, hanche: [-24, 148], tronc: 4, jambes: { g: jambe(-50, 24, -12, 45, 0), d: jambe(0, 10, 12) }, mains: { g: [-12, 142, -34], d: [-12, 142, 34] } };
-export const jointes = { ...mainsPosees, yeux: 1, mains: { g: [-20, 68, 2], d: [-20, 62, -2] } };
+export const jointes = { ...mainsPosees, yeux: 1, mains: { g: [-20, 68, -5], d: [-20, 62, 5] }, paumes: { g: { x: [0, 0, 1], n: [0, 1, 0] }, d: { x: [0, 0, -1], n: [0, 1, 0] } } };
 
 export const decaler = (p, dx) => ({ ...p, hanche: [p.hanche[0] + dx, p.hanche[1]], jambes: { g: { ...p.jambes.g, cheville: plusX(p.jambes.g.cheville, dx) }, d: { ...p.jambes.d, cheville: plusX(p.jambes.d.cheville, dx) } }, mains: { g: plusX(p.mains.g, dx), d: plusX(p.mains.d, dx) } });
 const plusX = ([x, y, z], dx) => [x + dx, y, z];

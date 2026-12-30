@@ -10,7 +10,6 @@ const T2 = { seiza: "En seiza, dos droit.", debout: "Debout, talons joints, dos 
 /** Clé : page du mot. `cle` : pose montrée dans la vignette du glossaire. */
 export const GESTES = {
   seiza: {
-    volume: true, // essai : personnage en 3D (js/volume.js)
     cle: porter(mainsPosees),
     versions: [
       { nom: "Sabre à la ceinture", etapes: [...avecSabre(mise), { texte: "Genoux écartés de deux poings, main droite à plat sur la cuisse, main gauche au fourreau.", poses: [porter(mainsPosees)] }] },

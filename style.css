@@ -65,7 +65,9 @@ h2 { font-size: 1.375rem; margin-bottom: .75rem; }
 
 /* Geste animé : légende et commandes sous l'image */
 .barre { background: var(--nuit); color: #fff; padding: .75rem 1rem 1rem; }
-.legende { min-height: 4.8em; font-size: 1.0625rem; }
+.legende { display: grid; min-height: 4.8em; font-size: 1.0625rem; }
+.legende span { grid-area: 1 / 1; visibility: hidden; }
+.legende .vue { visibility: visible; }
 .legende b { display: block; color: #E3C780; }
 .commandes { display: flex; gap: .4rem; margin-top: .6rem; }
 .image svg { overflow: visible; }
@@ -73,10 +75,10 @@ h2 { font-size: 1.375rem; margin-bottom: .75rem; }
 .volume:active { cursor: grabbing; }
 .vues { flex-wrap: wrap; }
 .vues button { padding: .3rem .4rem; }
-.vues[hidden] { display: none; }
+.vues [hidden] { display: none; }
 .commandes button { flex: 1 1 auto; min-height: 2.75rem; padding: .3rem .5rem; border: 2px solid var(--eau); background: none; color: #fff; font-weight: 700; }
 .commandes [data-a="avant"], .commandes [data-a="apres"] { flex: 0 0 2.75rem; font-size: 1.5rem; line-height: 1; }
-.commandes .lire { background: #fff; border-color: #fff; color: var(--nuit); min-width: 4.6rem; }
+.commandes .lire { background: #fff; border-color: #fff; color: var(--nuit); flex-basis: 6rem; }
 .commandes [aria-pressed="true"] { background: var(--eau); color: var(--nuit); }
 .commandes button:disabled { opacity: .4; cursor: default; }
 .commandes :focus-visible { outline-color: #fff; }

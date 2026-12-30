@@ -7,7 +7,7 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - L'accueil est le glossaire, par rubrique ou de A à Z, avec recherche. **Plus de mot du jour ni de progression** (abandonnés à sa demande). Pas de quiz noté, pas de score, pas de série de jours.
 - « Tu t'en souviens ? » : écran à part, une image au hasard sans son nom. `dessin` ne doit donc jamais contenir le nom du mot.
 - But : une fiche complète pour chacun des 194 mots (prononciation, kanji décomposés, définition, dessin). Un dessin par mot qui n'est pas un geste.
-- Mots de geste : personnage articulé (`js/figure.js`) qui exécute l'action exacte, lecture, ralenti, étape par étape. L'image de mémoire passe plus bas dans la fiche.
+- Mots de geste : personnage articulé (`js/figure.js`) qui exécute l'action exacte, lecture, ralenti, étape par étape. Affiché en vraie 3D (choix validé sur Seiza le 2026-12-30), qu'on tourne et agrandit ; le dessin à plat reste en comparaison et en secours. Le bloc sous l'animation garde une hauteur fixe. L'image de mémoire passe plus bas dans la fiche.
 - Katas : image du nom, plus une animation du geste clé (pas le kata entier).
 - Les 194 fiches sont complètes. Seules les étapes de « Saluts et ordres » ont été validées par l'utilisateur ; les autres gestes ont été animés sans validation préalable, à sa demande (« full auto »). Corriger sur ses retours.
 - École : Muso Shinden Ryu uniquement (pas de Seitei).
@@ -24,10 +24,11 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - `js/dessins.js` : une fonction SVG par mot, repère 400 × 480, coin haut droit libre pour le cartouche
 - `js/glossaire.js` : logique pure, testée
 - `js/figure.js` : corps en 3D projeté à plat ; `js/poses.js` : poses (`K(jambes, lame, options)` assemble une pose au sabre) ; `js/gestes.js`, `gestes-sabre.js`, `gestes-katas.js` : étapes ; `js/lecteur.js` : commandes
+- `js/volume.js` : le même squelette habillé en 3D (corps, tenue, sabre, cadrage) ; `js/lib/three.js` : parties utiles de Three.js, fabriquées par `outils/three.mjs` (à relancer pour ajouter une classe). `paumes` dans une pose impose l'orientation des mains
 - `js/app.js` : affichage, navigation par `#/`, audio
 - `sw.js` : hors ligne ; ajouter tout nouveau fichier à `FICHIERS`
 
-Aucune dépendance ni étape de construction : rester ainsi. Chemins relatifs obligatoires (GitHub Pages sert le site dans un sous-dossier).
+Une seule dépendance, Three.js, copiée dans le site ; aucune étape de construction : rester ainsi. Chemins relatifs obligatoires (GitHub Pages sert le site dans un sous-dossier).
 
 ## Ajouter un mot
 
