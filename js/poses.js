@@ -163,10 +163,11 @@ const LAMES = {
   epaule: [[34, 118, -26], [-.93, -.18, -.3], [0, 1, 0], "fourreau"], // la lame passe à gauche de la tête, sans la toucher
   uke: [[42, 126, 22], [-.38, -.42, -.8], [.2, .8, -.5], "fourreau"],
   sol: [[70, 14, 40], [.55, -.8, .4], [-.7, -.5, 0], "fourreau"],
-  cote: [[24, 82, 104], [.35, .05, 1], [1, 0, -.3], "hanche"],
+  // chiburi : bras droit tendu, à 45° du corps vers l'avant droit
+  cote: [[36, 82, 134], [.35, .05, 1], [1, 0, -.3], "hanche"],
   tempe: [[14, 112, 48], [-.65, .55, .35], [.5, .8, 0], "hanche"],
-  chiburi: [[48, 18, 44], [.58, -.75, .3], [-.7, -.6, .2], "hanche"],
-  petitChiburi: [[44, 14, 50], [1, -.12, .15], [0, 0, 1], "hanche"],
+  chiburi: [[70, 2, 68], [.82, -.52, -.26], [-.5, -.75, .45], "hanche"],
+  petitChiburi: [[64, 0, 64], [1, -.12, .15], [0, 0, 1], "hanche"],
   soutien: [[14, 30, 40], [1, .02, -.12], [0, -1, 0], "lame"],
   soutienEstoc: [[56, 34, 22], [1, .02, -.1], [0, -1, 0], "lame"],
 };
