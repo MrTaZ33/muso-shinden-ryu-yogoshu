@@ -8,7 +8,8 @@ const NOM = "Muso Shinden Ryu no Yôgoshû";
 const vue = document.querySelector("main");
 const TERMES = aplatir(MOTS);
 const COMPLETS = TERMES.filter((t) => t.definition);
-const image = (t, titre = t.dessin) => (GESTES[t.page] ? vignette(GESTES[t.page], titre) : dessiner(t, titre));
+// Le dessin d'abord : dans une liste, les gestes se ressemblent trop.
+const image = (t, titre = t.dessin) => (DESSINS[t.page] ? dessiner(t, titre) : vignette(GESTES[t.page], titre));
 
 /* --- Prononciation : voix japonaise de l'appareil --- */
 const synthese = window.speechSynthesis;

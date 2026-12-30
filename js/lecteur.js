@@ -9,10 +9,11 @@ const doux = (k, debut, fin) => (debut && fin ? k * k * (3 - 2 * k) : debut ? k 
 const DECOR = `<path d="M-800-400H1200V336H-800Z" fill="${C.papier}"/><path d="M-800-400H1200V96H-800Z" fill="${C.brume}" opacity=".6"/>
   <path d="M-800 336H1200V900H-800Z" fill="#C9CDA6"/><path d="M-800 336H1200" stroke="${C.ombre}" stroke-width="6"/><path d="M-800 356H1200M-800 378H1200M-800 402H1200M-800 428H1200M-800 456H1200" stroke="#BCC196" stroke-width="2"/>`;
 
-const REPERE = 'transform="translate(-40 -84) scale(1.2)"';
+/** Cadrage : pieds en bas de l'image ; `zoom` plus petit quand il faut de la place (deux personnes, déplacement). */
+const repere = ({ zoom = 1.2 }) => `transform="translate(205 410) scale(${zoom}) translate(-208 -412)"`;
 
 /** Image fixe d'un geste : sa pose la plus parlante. */
-export const vignette = (geste, titre) => `<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" ${titre ? `role="img" aria-label="${titre}"` : 'aria-hidden="true"'}>${DECOR}<g ${REPERE}>${dessinerFigure(geste.cle)}</g></svg>`;
+export const vignette = (geste, titre) => `<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" ${titre ? `role="img" aria-label="${titre}"` : 'aria-hidden="true"'}>${DECOR}<g ${repere(geste)}>${dessinerFigure(geste.cle)}</g></svg>`;
 
 /** Installe le lecteur : `scene` (image), `barre` (légende et commandes), `liste` (versions et étapes). */
 export function monterGeste(scene, barre, liste, geste, titre) {
@@ -20,7 +21,7 @@ export function monterGeste(scene, barre, liste, geste, titre) {
   let version = 0, etape = 0, pose, angle = VUES.profil, file = [], lecture = false, ralenti = false, deFace = false, boucle = 0;
 
   scene.innerHTML = `
-    <svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${titre} : geste animé, décrit étape par étape">${DECOR}<g class="figure" ${REPERE}></g></svg>`;
+    <svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${titre} : geste animé, décrit étape par étape">${DECOR}<g class="figure" ${repere(geste)}></g></svg>`;
   barre.innerHTML = `<p class="legende"></p>
     <div class="commandes">
       <button type="button" data-a="avant" aria-label="Étape précédente">‹</button>
@@ -55,9 +56,9 @@ export function monterGeste(scene, barre, liste, geste, titre) {
       const but = file[0];
       if (but) {
         if (but.etape !== etape) { etape = but.etape; legende(); }
-        const lenteur = ralenti ? 2.6 : 1, k = Math.min(1, (t - debut) / (DUREE * lenteur));
+        const lenteur = ralenti ? 2.6 : 1, duree = but.pose.vite ? DUREE * .45 : DUREE, k = Math.min(1, (t - debut) / (duree * lenteur));
         pose = melanger(depart, but.pose, calme ? 1 : doux(k, but.debut, but.fin));
-        if (calme || t - debut >= (DUREE + (but.fin ? ARRET : 0)) * lenteur) { file.shift(); depart = pose; debut = t; }
+        if (calme || t - debut >= (duree + (but.fin ? ARRET : 0)) * lenteur) { file.shift(); depart = pose; debut = t; }
       } else if (lecture) { lecture = false; legende(); }
       montrer();
       if (file.length || lecture || tourne) boucle = requestAnimationFrame(image);

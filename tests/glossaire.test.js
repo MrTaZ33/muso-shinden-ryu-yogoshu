@@ -20,8 +20,9 @@ test("les gestes respectent le corps : longueurs constantes, rien sous le sol", 
   for (const [id, { versions }] of Object.entries(GESTES)) {
     assert.ok(aplatir(MOTS).some((t) => t.page === id), id);
     for (const v of versions) {
-      const poses = v.etapes.flatMap((e) => { assert.ok(e.texte); return e.poses; });
-      poses.forEach((p, i) => {
+      const toutes = v.etapes.flatMap((e) => { assert.ok(e.texte); return e.poses; });
+      // Le partenaire, quand il y en a un, est contrôlé comme le premier personnage.
+      for (const poses of [toutes, toutes.map((p) => p.autre).filter(Boolean)]) poses.forEach((p, i) => {
         for (const k of [0, .25, .5, .75]) {
           const s = squelette(poses[i + 1] ? melanger(p, poses[i + 1], k) : p);
           for (const c of ["g", "d"]) {
@@ -34,11 +35,26 @@ test("les gestes respectent le corps : longueurs constantes, rien sous le sol", 
         // Une pose doit être atteignable : sinon le membre s'arrête avant sa cible.
         const s = squelette(p);
         for (const c of ["g", "d"]) {
-          assert.ok(dist(s[c].main, p.mains[c]) < 2, `main hors de portée : ${id}, ${v.nom}, pose ${i}, ${c}`);
-          assert.ok(dist(s[c].cheville, p.jambes[c].cheville) < 2, `pied hors de portée : ${id}, ${v.nom}, pose ${i}, ${c}`);
+          assert.ok(dist(s[c].main, s.monde(p.mains[c])) < 2, `main hors de portée : ${id}, ${v.nom}, pose ${i}, ${c}`);
+          assert.ok(dist(s[c].cheville, s.monde(p.jambes[c].cheville)) < 2, `pied hors de portée : ${id}, ${v.nom}, pose ${i}, ${c}`);
         }
       });
     }
+  }
+});
+
+test("les gestes sont fluides : aucune articulation ne saute d'une image à l'autre", () => {
+  const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const [id, { versions }] of Object.entries(GESTES)) for (const v of versions) {
+    const poses = v.etapes.flatMap((e) => e.poses);
+    poses.slice(1).forEach((p, i) => {
+      let avant = squelette(poses[i]);
+      for (let k = 1; k <= 40; k++) {
+        const s = squelette(melanger(poses[i], p, k / 40));
+        for (const c of ["g", "d"]) for (const a of ["main", "coude", "genou"]) assert.ok(dist(avant[c][a], s[c][a]) < 16, `${a} ${c} : ${id}, ${v.nom}, pose ${i}`);
+        avant = s;
+      }
+    });
   }
 });
 
@@ -57,7 +73,7 @@ test("chaque mot est complet et son dessin ne trahit pas son nom", () => {
   assert.equal(new Set(MOTS.map((m) => m.id)).size, MOTS.length);
   const termes = aplatir(MOTS).map((t) => t.romaji);
   assert.deepEqual(termes.filter((t, i) => termes.indexOf(t) !== i), [], "terme en double");
-  for (const m of aplatir(MOTS).filter((x) => x.principal || x.definition)) {
+  for (const m of aplatir(MOTS)) {
     for (const c of ["romaji", "kanji", "kana", "dire", "rubrique", "sens", "definition", "dessin"]) assert.ok(m[c], `${m.page}.${c}`);
     assert.ok(DESSINS[m.page] || GESTES[m.page], `dessin manquant : ${m.page}`);
     assert.equal(m.morceaux.map((x) => x[0]).join(""), m.kanji, `découpage de ${m.page}`);

@@ -9,8 +9,7 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - But : une fiche complète pour chacun des 194 mots (prononciation, kanji décomposés, définition, dessin). Un dessin par mot qui n'est pas un geste.
 - Mots de geste : personnage articulé (`js/figure.js`) qui exécute l'action exacte, lecture, ralenti, étape par étape. L'image de mémoire passe plus bas dans la fiche.
 - Katas : image du nom, plus une animation du geste clé (pas le kata entier).
-- **Méthode : écrire les étapes d'un geste, les faire valider par l'utilisateur, puis seulement animer.**
-- Seiza est le modèle validé. On avance rubrique par rubrique ; « Saluts et ordres » est complète (36 fiches, 8 gestes).
+- Les 194 fiches sont complètes. Seules les étapes de « Saluts et ordres » ont été validées par l'utilisateur ; les autres gestes ont été animés sans validation préalable, à sa demande (« full auto »). Corriger sur ses retours.
 - École : Muso Shinden Ryu uniquement (pas de Seitei).
 - Définitions **reformulées** à partir du glossaire de la FEI, toujours cité comme source. Ne pas copier ses phrases.
 - Chaque fiche porte « À vérifier » tant que le professeur ne l'a pas relue (`verifie: true` seulement sur demande de l'utilisateur).
@@ -24,7 +23,7 @@ Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et
 - `js/mots.js` : contenu. Tout le glossaire de la FEI y est, en mot principal ou en voisin
 - `js/dessins.js` : une fonction SVG par mot, repère 400 × 480, coin haut droit libre pour le cartouche
 - `js/glossaire.js` : logique pure, testée
-- `js/figure.js` : corps en 3D projeté à plat ; `js/gestes.js` : étapes et poses ; `js/lecteur.js` : commandes
+- `js/figure.js` : corps en 3D projeté à plat ; `js/poses.js` : poses (`K(jambes, lame, options)` assemble une pose au sabre) ; `js/gestes.js`, `gestes-sabre.js`, `gestes-katas.js` : étapes ; `js/lecteur.js` : commandes
 - `js/app.js` : affichage, navigation par `#/`, audio
 - `sw.js` : hors ligne ; ajouter tout nouveau fichier à `FICHIERS`
 

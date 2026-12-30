@@ -1,9 +1,9 @@
 // Réseau d'abord (contenu toujours à jour), cache si hors ligne ou si le réseau traîne plus de 3 s.
-const CACHE = "iaido-v3";
+const CACHE = "iaido-v4";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./manifest.webmanifest",
   "./js/app.js", "./js/mots.js", "./js/couleurs.js", "./js/dessins.js", "./js/glossaire.js",
-  "./js/figure.js", "./js/gestes.js", "./js/lecteur.js",
+  "./js/figure.js", "./js/poses.js", "./js/gestes.js", "./js/gestes-sabre.js", "./js/gestes-katas.js", "./js/lecteur.js",
   "./polices/shippori.woff2", "./polices/zenkaku-400.woff2", "./polices/zenkaku-700.woff2",
   "./icones/icone.svg", "./icones/icone-180.png", "./icones/icone-192.png", "./icones/icone-512.png",
 ];

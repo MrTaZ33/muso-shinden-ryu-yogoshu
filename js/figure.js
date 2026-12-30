@@ -21,8 +21,35 @@ function articulation(a, b, l1, l2, vers) {
   return { pli: plus(plus(a, axe, le_long), cote, Math.sqrt(Math.max(0, l1 * l1 - le_long * le_long))), bout: plus(a, axe, d) };
 }
 
-/** Positions de toutes les articulations pour une pose. */
+/** Main tenue par la lame : elle suit la poignée pendant tout le mouvement. `prise` : [force, distance à la garde]. */
+export function cible(p, c) {
+  const [force, d] = p.prise?.[c] ?? [0, 0];
+  return force ? melanger(p.mains[c], plus(p.lame.garde, unite(p.lame.axe), -d), force) : p.mains[c];
+}
+
+/** Tourne et déplace tout le corps : `cap` en degrés (positif : vers la droite du personnage), `x` et `z` au sol. */
+function placer(s, { cap = 0, x = 0, z = 0 }) {
+  const c = Math.cos(cap * RAD), n = Math.sin(cap * RAD);
+  const tourner = ([a, b, d]) => [a * c - d * n, b, a * n + d * c], poser = (q) => plus(tourner(q), [x, 0, z]);
+  const r = { ...s, tourner, monde: poser, local: (...q) => poser(s.local(...q)) };
+  for (const k of ["hanche", "tete", "cou"]) r[k] = poser(s[k]);
+  for (const k of ["g", "d"]) r[k] = Object.fromEntries(Object.entries(s[k]).map(([m, q]) => [m, Array.isArray(q) ? poser(q) : q]));
+  for (const k of ["sabre", "lame"]) if (s[k]) r[k] = { garde: poser(s[k].garde), dir: tourner(s[k].dir), tranchant: tourner(s[k].tranchant) };
+  return r;
+}
+
+/** Positions de toutes les articulations pour une pose. Si un genou passe sous le sol pendant un mouvement, la hanche monte. */
 export function squelette(p) {
+  let s = articuler(p);
+  for (let i = 0; i < 6; i++) {
+    const manque = 3 - Math.min(s.g.genou[1], s.d.genou[1]);
+    if (manque <= 0) break;
+    p = { ...p, hanche: [p.hanche[0], p.hanche[1] + manque * 1.5] };
+    s = articuler(p);
+  }
+  return s;
+}
+function articuler(p) {
   const t = p.tronc * RAD, haut = [Math.sin(t), Math.cos(t), 0], avant = [Math.cos(t), -Math.sin(t), 0];
   const hanche = [p.hanche[0], p.hanche[1], 0], local = (x, y, z) => plus(plus(plus(hanche, avant, x), haut, y), [0, 0, 1], z);
   const s = { hanche, local, tete: local(4 + p.tete * .35, TRONC + 36, 0), cou: local(2, TRONC + 10, 0), regard: (p.tronc + p.tete) * RAD };
@@ -33,21 +60,23 @@ export function squelette(p) {
     const jambe = articulation(h, [cx, Math.max(cy, 25 * Math.sin(j.pied * RAD) + 6), cz], CUISSE, TIBIA, j.vers ?? [1, -.15, signe * p.ouverture]);
     const cheville = jambe.bout, a = j.pied * RAD, o = j.orteils * RAD, rentre = [0, 0, -signe * 5];
     const plante = plus(plus(cheville, [Math.cos(a), -Math.sin(a), 0], 25), rentre);
-    const epaule = local(0, TRONC - 6, signe * 23), bras = articulation(epaule, p.mains[c], BRAS, AVANT_BRAS, coudes(signe));
+    const epaule = local(0, TRONC - 6, signe * 23), bras = articulation(epaule, cible(p, c), BRAS, AVANT_BRAS, coudes(signe));
     s[c] = { hanche: h, genou: jambe.pli, cheville, talon: plus(cheville, [Math.cos(a) * -7 - Math.sin(a) * 3, Math.sin(a) * 7 - 3 * Math.abs(Math.cos(a)), 0]), plante, orteils: plus(plante, [Math.cos(o), -Math.sin(o), 0], 11), epaule, coude: bras.pli, main: bras.bout, pan: j.pan ?? 0 };
   }
-  if (p.sabre) {
-    const { garde, axe, tranchant } = p.sabre, dir = unite(axe);
-    s.sabre = { garde: plus(garde, [0, 0, 0]), dir, tranchant: unite(plus(tranchant, dir, -scalaire(tranchant, dir))) };
+  for (const objet of ["sabre", "lame"]) if (p[objet]) {
+    const { garde, axe, tranchant } = p[objet], dir = unite(axe);
+    s[objet] = { garde, dir, tranchant: unite(plus(tranchant, dir, -scalaire(tranchant, dir))) };
   }
-  return s;
+  // Bras trop court en cours de route : c'est le sabre qui se rapproche, pas la main qui le lâche.
+  if (p.prise?.d[0] > .5) s.lame.garde = plus(s.d.main, s.lame.dir, p.prise.d[1]);
+  return placer(s, p);
 }
 
 /* --- Interpolation entre deux poses (même structure) --- */
 export function melanger(a, b, k) {
   if (typeof a === "number") return a + (b - a) * k;
   if (Array.isArray(a)) return a.map((v, i) => melanger(v, b[i], k));
-  if (a && typeof a === "object") return Object.fromEntries(Object.keys(a).map((c) => [c, melanger(a[c], b[c], k)]));
+  if (a && typeof a === "object") return Object.fromEntries(Object.keys({ ...a, ...b }).map((c) => [c, a[c] === undefined ? b[c] : b[c] === undefined ? a[c] : melanger(a[c], b[c], k)]));
   return b;
 }
 
@@ -84,59 +113,66 @@ function contour(points) {
 export function dessinerFigure(pose, angle = VUES.profil) {
   const a = angle * RAD;
   regardeur = [-Math.sin(a) * Math.cos(PENTE), Math.sin(PENTE), Math.cos(a) * Math.cos(PENTE)];
-  const s = squelette(pose), cam = camera(angle), profondeur = (q) => cam(q)[2];
+  const cam = camera(angle), parts = [], ombres = [];
+  for (const p of pose.autre ? [pose.autre, pose] : [pose]) corps(p, cam, parts, ombres, p === pose ? C.indigo : C.bleu);
+  return ombres.join("") + parts.sort((a, b) => a[0] - b[0]).map((q) => q[1]).join("");
+}
+
+function corps(pose, cam, parts, ombres, veste) {
+  const s = squelette(pose), profondeur = (q) => cam(q)[2];
   const forme = (nuage) => contour(nuage.map(cam)), ligne = (pts) => "M" + pts.map((q) => cam(q).slice(0, 2).map((v) => v.toFixed(1)).join(" ")).join("L");
-  const parts = [];
   const ajouter = (z, svg) => parts.push([z, svg]);
   /** Plusieurs formes fondues en une : contour d'abord, aplat ensuite. */
   const fondre = (formes, couleur, extra = "") => `<g ${extra}><path d="${formes.join("")}" fill="${C.nuit}" stroke="${C.nuit}" stroke-width="4" stroke-linejoin="round"/><path d="${formes.join("")}" fill="${couleur}"/></g>`;
 
+  const centre = profondeur(s.hanche), face = profondeur(s.local(1, 0, 0)) - profondeur(s.local(0, 0, 0)) > .6;
   for (const c of ["g", "d"]) {
-    const j = s[c], bas = plus(j.cheville, unite(moins(j.genou, j.cheville)), 16), axe = moins(j.cheville, j.genou);
+    const j = s[c], pan = s.tourner([j.pan, 0, 0]), bas = plus(j.cheville, unite(moins(j.genou, j.cheville)), 16), axe = moins(j.cheville, j.genou);
     const pied = [forme([...boule(j.talon, 7), ...boule(j.cheville, 7), ...boule(j.plante, 6)]), forme([...boule(j.plante, 6), ...boule(j.orteils, 5)])];
     const peau = [forme([...boule(j.hanche, 11), ...boule(j.genou, 9)]), forme([...boule(j.genou, 9), ...boule(j.cheville, 6)])];
-    const tissu = [forme([...boule(j.hanche, 21), ...boule(j.genou, 18)]), forme([...boule(j.genou, 18), ...disque(plus(bas, [j.pan, 0, 0]), axe, 25)])];
+    const tissu = [forme([...boule(j.hanche, 21), ...boule(j.genou, 18)]), forme([...boule(j.genou, 18), ...disque(plus(bas, pan), axe, 25)])];
     const z = (profondeur(j.hanche) + profondeur(j.genou) + profondeur(j.cheville)) / 3;
     // Le hakama laisse deviner la jambe : c'est elle qu'on veut suivre.
-    ajouter(z, `${fondre(pied, C.blanc)}<path d="${peau.join("")}" fill="${C.peau}"/>${fondre(tissu, c === "g" ? C.nuit : C.indigo, `opacity=".78"`)}<path d="${ligne([plus(j.hanche, [0, -14, 0]), j.genou, plus(bas, [j.pan, 0, 0])])}" fill="none" stroke="${C.bleu}" stroke-width="2.5" stroke-linejoin="round"/>`);
+    ajouter(z, `${fondre(pied, C.blanc)}<path d="${peau.join("")}" fill="${C.peau}"/>${fondre(tissu, c === "g" ? C.nuit : veste, `opacity=".78"`)}<path d="${ligne([plus(j.hanche, [0, -14, 0]), j.genou, plus(bas, pan)])}" fill="none" stroke="${C.bleu}" stroke-width="2.5" stroke-linejoin="round"/>`);
 
     const milieu = melanger(j.coude, j.main, .72);
     const bras = [forme([...boule(j.epaule, 13), ...boule(j.coude, 13)]), forme([...boule(j.coude, 13), ...disque(milieu, moins(j.main, j.coude), 16)])];
     const main = `<path d="${forme([...boule(j.main, 7), ...boule(melanger(j.coude, j.main, .7), 5)])}" fill="${C.peau}" stroke="${C.nuit}" stroke-width="2"/>`;
-    const manche = fondre(bras, c === "g" ? C.nuit : C.indigo);
-    ajouter(profondeur(j.epaule) + (c === "d" ? 14 : -6) + 40 * Math.abs(Math.sin(angle * RAD)) * (Math.abs(angle) > 60 ? 1 : 0), profondeur(j.main) > profondeur(j.coude) + 12 ? manche + main : main + manche);
+    const manche = fondre(bras, c === "g" ? C.nuit : veste);
+    ajouter(profondeur(j.epaule) + (profondeur(j.hanche) > centre ? 14 : -6) + (face ? 40 : 0), profondeur(j.main) > profondeur(j.coude) + 12 ? manche + main : main + manche);
   }
 
   const L = s.local, tronc = [...boule(L(0, 6, -10), 19), ...boule(L(0, 6, 10), 19), ...boule(L(0, TRONC - 6, -16), 15), ...boule(L(0, TRONC - 6, 16), 15), ...boule(L(0, TRONC + 2, 0), 12)];
   const ceinture = [...disque(L(0, 16, 0), moins(L(0, 1, 0), L(0, 0, 0)), 24), ...disque(L(0, 32, 0), moins(L(0, 1, 0), L(0, 0, 0)), 23)];
   const devant = profondeur(L(1, 0, 0)) > profondeur(L(0, 0, 0));
-  ajouter(profondeur(L(0, 40, 0)) + 4, `<path d="${forme([...boule(s.cou, 8), ...boule(plus(s.tete, [0, -10, 0]), 8)])}" fill="${C.peau}"/>${fondre([forme(tronc)], C.indigo)}
+  ajouter(profondeur(L(0, 40, 0)) + 4, `<path d="${forme([...boule(s.cou, 8), ...boule(plus(s.tete, [0, -10, 0]), 8)])}" fill="${C.peau}"/>${fondre([forme(tronc)], veste)}
     ${devant ? `<path d="${ligne([L(8, TRONC + 8, -9), L(20, 48, 2), L(8, TRONC + 8, 9)])}Z" fill="${C.blanc}"/><path d="${ligne([L(8, TRONC + 8, -9), L(20, 46, 3), L(22, 34, 8)])}M${ligne([L(8, TRONC + 8, 9), L(20, 52, 0)]).slice(1)}" fill="none" stroke="${C.nuit}" stroke-width="2.5"/>` : ""}
     <path d="${forme(ceinture)}" fill="${C.rouge}" stroke="${C.nuit}" stroke-width="1.5"/>`);
   ajouter(profondeur(s.tete) + 30, tete(s, cam, forme, pose.yeux ?? 1));
 
   if (s.sabre) {
-    const { garde, dir, tranchant } = s.sabre, point = (t) => plus(plus(garde, dir, t), tranchant, 7 - ((t + 45) / 100) ** 2 * 7);
+    const { garde, dir, tranchant } = s.sabre, point = (t) => plus(plus(garde, dir, t), tranchant, -((t / 140) ** 2) * 14); // même courbe que la lame
     const pts = (a, b) => Array.from({ length: 9 }, (_, i) => point(a + (b - a) * i / 8)), trait = (a, b, l, coul) => `<path d="${ligne(pts(a, b))}" fill="none" stroke="${coul}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"/>`;
     ajouter(profondeur(point(-75)) + (pose.sabre.devant ?? 0), trait(-146, -3, 11, C.papier) + trait(-146, -3, 8, C.nuit));
     if (!pose.sabre.vide) ajouter(profondeur(point(28)) + 6 + (pose.sabre.devant ?? 0), `${trait(4, 54, 12, C.papier)}${trait(4, 54, 9, C.nuit)}<path d="${ligne(pts(9, 50))}" fill="none" stroke="${C.papier}" stroke-width="3.5" stroke-dasharray="4 5"/><path d="${forme([...disque(point(0), dir, 12), ...disque(point(3), dir, 12)])}" fill="${C.ombre}" stroke="${C.nuit}" stroke-width="1.5"/>`);
   }
 
   if (pose.lame) {
-    const { garde, axe, tranchant } = pose.lame, dir = unite(axe), fil = unite(plus(tranchant, dir, -scalaire(tranchant, dir)));
+    const { garde, dir, tranchant: fil } = s.lame;
     const point = (t, l = 0) => plus(plus(garde, dir, t), fil, l - (Math.max(0, t) / 140) ** 2 * 14);
     const bord = (l) => [0, 35, 70, 105, 130].map((t) => point(t, l)), pointe = point(144, -4);
-    ajouter(profondeur(point(60)) + 12, `<path d="${ligne([...bord(3.5), pointe, ...bord(-3.5).reverse()])}Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="1.8" stroke-linejoin="round"/>`);
+    // Dans le fourreau, la lame est dessinée juste derrière lui : seule la partie sortie se voit.
+    ajouter(pose.lame.dedans ? profondeur(plus(s.sabre.garde, s.sabre.dir, -75)) - 1 : profondeur(point(60)) + 12, `<path d="${ligne([...bord(3.5), pointe, ...bord(-3.5).reverse()])}Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="1.8" stroke-linejoin="round"/>`);
     ajouter(profondeur(point(-24)) + 8, `<path d="${ligne([point(-4), point(-54)])}" stroke="${C.nuit}" stroke-width="9" stroke-linecap="round"/><path d="${ligne([point(-9), point(-50)])}" stroke="${C.papier}" stroke-width="3.5" stroke-dasharray="4 5"/><path d="${forme([...disque(point(0), dir, 12), ...disque(point(-3), dir, 12)])}" fill="${C.ombre}" stroke="${C.nuit}" stroke-width="1.5"/>`);
   }
 
-  const [ox, oy] = cam([s.hanche[0] - 8, 0, 0]);
-  return `<ellipse cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" rx="88" ry="17" fill="${C.nuit}" opacity=".16"/>` + parts.sort((a, b) => a[0] - b[0]).map((q) => q[1]).join("");
+  const [ox, oy] = cam([s.hanche[0], 0, s.hanche[2]]);
+  ombres.push(`<ellipse cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" rx="88" ry="17" fill="${C.nuit}" opacity=".16"/>`);
 }
 
 function tete(s, cam, forme, yeux) {
   const co = Math.cos(s.regard), si = Math.sin(s.regard);
-  const T = (x, y, z) => plus(s.tete, [x * co + y * si, -x * si + y * co, z]);
+  const T = (x, y, z) => plus(s.tete, s.tourner([x * co + y * si, -x * si + y * co, z]));
   const zone = (r, garder) => SPHERE.filter(garder).map((n) => T(n[0] * r, n[1] * r * 1.12, n[2] * r * .92));
   const deFace = cam(T(1, 0, 0))[2] - cam(s.tete)[2];
   const crane = forme([...zone(20, () => true), T(23, -3, 0), T(14, -21, 0)]);
