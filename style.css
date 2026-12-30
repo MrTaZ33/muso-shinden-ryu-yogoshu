@@ -6,7 +6,7 @@
 :root {
   color-scheme: light;
   --papier: #E8EAE0; --clair: #F7F7F0; --brume: #CBD6D3; --bleu: #3F6C88;
-  --indigo: #1F3A5F; --nuit: #14263F; --rouge: #B72B14;
+  --indigo: #1F3A5F; --nuit: #14263F; --rouge: #B72B14; --eau: #8FB0B8;
   --titre: "Shippori", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
   --texte: "Zen Kaku", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
 }
@@ -54,7 +54,8 @@ h2 { font-size: 1.375rem; margin-bottom: .75rem; }
 .morceaux b { font: 700 2rem/1.2 var(--titre); color: var(--indigo); }
 .voisins { list-style: none; padding: 0; }
 .voisins li { padding: .75rem 0; border-top: 1px solid #A9B7B8; }
-.voisins strong { font-size: 1.1rem; }
+.voisins a { font-weight: 700; }
+.voisins a { font-size: 1.1rem; }
 [lang="ja"] { font-family: var(--titre); }
 .voisins [lang="ja"], .liste [lang="ja"] { margin-left: .5rem; color: var(--indigo); }
 .voisins p { margin: 0; }
@@ -62,25 +63,58 @@ h2 { font-size: 1.375rem; margin-bottom: .75rem; }
 .source p + p { margin-top: .5rem; }
 .averif { border-left: 6px solid var(--rouge); padding-left: .75rem; }
 
-/* Clin d'œil : un ancien mot, sans son nom */
-.clin { background: var(--brume); padding: 1.25rem; display: grid; grid-template-columns: 7.5rem 1fr; gap: 0 1.25rem; align-items: center; }
-.clin .estampe { height: 9rem; grid-row: span 2; }
-.clin h2 { margin: 0 0 .5rem; align-self: end; }
-.clin .reponse { align-self: start; }
-.clin .reponse strong { display: block; font: 700 1.5rem/1.2 var(--titre); }
+/* Geste animé : légende et commandes sous l'image */
+.barre { background: var(--nuit); color: #fff; padding: .75rem 1rem 1rem; }
+.legende { min-height: 4.8em; font-size: 1.0625rem; }
+.legende b { display: block; color: #E3C780; }
+.commandes { display: flex; gap: .4rem; margin-top: .6rem; }
+.image svg { overflow: visible; }
+.commandes button { flex: 1 1 auto; min-height: 2.75rem; padding: .3rem .5rem; border: 2px solid var(--eau); background: none; color: #fff; font-weight: 700; }
+.commandes [data-a="avant"], .commandes [data-a="apres"] { flex: 0 0 2.75rem; font-size: 1.5rem; line-height: 1; }
+.commandes .lire { background: #fff; border-color: #fff; color: var(--nuit); min-width: 4.6rem; }
+.commandes [aria-pressed="true"] { background: var(--eau); color: var(--nuit); }
+.commandes button:disabled { opacity: .4; cursor: default; }
+.commandes :focus-visible { outline-color: #fff; }
+.choix { display: flex; flex-wrap: wrap; gap: .4rem; }
+.choix button { min-height: 2.75rem; padding: .3rem .9rem; border: 2px solid var(--indigo); background: none; font-weight: 700; }
+.choix [aria-pressed="true"] { background: var(--indigo); color: #fff; }
+.etapes { list-style: none; counter-reset: e; padding: 0; margin-top: 1rem; }
+.etapes li { counter-increment: e; }
+.etapes button { display: grid; grid-template-columns: 2rem 1fr; width: 100%; min-height: 2.75rem; padding: .55rem .6rem; border: 0; border-top: 1px solid #A9B7B8; background: none; text-align: left; }
+.etapes button::before { content: counter(e); font: 700 1.25rem/1.35 var(--titre); color: var(--indigo); }
+.etapes button:hover { background: var(--clair); }
+.etapes [aria-current] { background: var(--brume); }
+
+.souvenir { display: grid; grid-template-columns: 9rem 1fr; gap: 0 1.25rem; align-items: center; }
+.souvenir h2 { grid-column: span 2; }
+.souvenir .estampe { aspect-ratio: 5 / 6; }
+
+/* Une image, sans son nom */
+.memoire { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
+.memoire h1 { font-size: 2rem; }
+.memoire .estampe { aspect-ratio: 5 / 6; max-height: 58vh; margin: 1rem auto; }
+.memoire .nom { font: 700 2rem/1.2 var(--titre); }
+.memoire .reponse p { margin-bottom: .5rem; }
 
 /* Glossaire */
-.glossaire { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem; }
-.glossaire h1 { font-size: 2.25rem; }
-.recherche { display: grid; gap: .4rem; margin: 1.25rem 0 .75rem; }
+.glossaire { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; }
+.glossaire h1 { font-size: clamp(1.9rem, 6vw, 2.75rem); }
+.glossaire .nom { font-size: clamp(2.25rem, 11vw, 3.5rem); }
+.titre-ja { color: var(--rouge); font-size: 1.25rem; letter-spacing: .12em; }
+.kanji { font-size: 2rem; line-height: 1.4; color: var(--indigo); }
+.outils { display: grid; gap: .9rem; margin: 1.25rem 0; }
+.recherche { display: grid; gap: .4rem; }
 .recherche input { min-height: 3rem; padding: .5rem .9rem; border: 2px solid var(--indigo); border-radius: 0; background: var(--clair); width: 100%; }
+.sommaire { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-bottom: .75rem; }
+.sommaire button { min-height: 2.75rem; min-width: 1.5rem; padding: 0; border: 0; background: none; color: var(--indigo); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+.glossaire h2 { margin: 1.75rem 0 .75rem; scroll-margin-top: 5.5rem; }
+.glossaire h2:focus { outline: none; }
 .liste { list-style: none; padding: 0; margin-bottom: 2rem; }
-.liste a { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; align-items: center; padding: .6rem 0; min-height: 3rem; color: var(--nuit); text-decoration: none; border-top: 1px solid #A9B7B8; }
+.liste a { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; align-items: center; padding: .6rem 0; min-height: 3rem; height: 100%; color: var(--nuit); text-decoration: none; border-top: 1px solid #A9B7B8; }
 .liste a:hover strong { text-decoration: underline; }
 .liste .estampe { height: 4.75rem; }
 .liste .court { grid-column: 2; }
 .liste span.def { display: block; }
-.glossaire h2 { margin-top: 1.75rem; }
 
 /* Navigation, à portée de pouce */
 .nav { position: fixed; inset: auto 0 0; z-index: 2; display: flex; background: var(--nuit); padding-bottom: env(safe-area-inset-bottom); }
@@ -94,7 +128,12 @@ h2 { font-size: 1.375rem; margin-bottom: .75rem; }
   .nav a { flex: 0 auto; padding: 1rem 1.5rem; border-top: 0; border-bottom: 5px solid transparent; }
   .nav a[aria-current] { border-bottom-color: #E0563D; }
   .fiche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .estampe-principale { position: sticky; top: 4.25rem; height: calc(100vh - 4.25rem); }
+  .visuel { position: sticky; top: 4.25rem; height: calc(100vh - 4.25rem); display: flex; flex-direction: column; }
+  .estampe-principale { flex: 1; min-height: 0; height: auto; }
+  .barre { padding: .75rem 1.5rem 1.25rem; }
+  .legende { min-height: 3.4em; }
+  .liste { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; }
+  .outils { grid-template-columns: 1fr auto; align-items: end; }
   .contenu { padding: 3rem clamp(2rem, 5vw, 5rem); }
   .cartouche { font-size: 2.25rem; top: 1.75rem; right: 1.75rem; }
 }

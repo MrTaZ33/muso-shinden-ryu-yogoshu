@@ -2,11 +2,9 @@
 // L'état dessiné est l'état FINAL : les animations CSS (classes a-*) ne définissent que le départ,
 // donc sans animation l'image reste complète et juste.
 
-const C = {
-  papier: "#E8EAE0", brume: "#CBD6D3", eau: "#8FB0B8", bleu: "#3F6C88", indigo: "#1F3A5F",
-  nuit: "#14263F", rouge: "#C22F17", paille: "#D8B566", ombre: "#A98842", peau: "#E9CDAE",
-  mousse: "#8E9C74", blanc: "#F7F7F0",
-};
+import { C } from "./couleurs.js";
+import { dessinerFigure, VUES } from "./figure.js";
+import { POSES } from "./gestes.js";
 
 let compteur = 0;
 
@@ -105,26 +103,13 @@ const bambou = (x, l, couleur = C.mousse) => `<rect x="${x}" y="-10" width="${l}
 const sapin = (x, y, s, couleur) => `<path d="M${x} ${y - 190 * s}L${x + 34 * s} ${y - 110 * s}H${x + 18 * s}L${x + 50 * s} ${y - 50 * s}H${x + 26 * s}L${x + 62 * s} ${y}H${x - 62 * s}L${x - 26 * s} ${y - 50 * s}H${x - 50 * s}L${x - 18 * s} ${y - 110 * s}H${x - 34 * s}Z" fill="${couleur}"/>`;
 const repete = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
 
-export const DESSINS = {
-  seiza: (id) => `${fond(id, C.brume, C.papier)}
-    <g stroke="${C.ombre}" stroke-width="5" fill="${C.blanc}"><rect x="28" y="70" width="112" height="270"/><rect x="140" y="70" width="112" height="270"/></g>
-    <path d="M65 70V340M102 70V340M177 70V340M215 70V340M28 137H252M28 205H252M28 272H252" stroke="${C.ombre}" stroke-width="2"/>
-    <rect y="340" width="400" height="140" fill="${C.mousse}"/><path d="M0 340H400M0 372H400M0 404H400M0 436H400M0 468H400" stroke="#7C8A63" stroke-width="2"/>
-    <ellipse cx="212" cy="418" rx="142" ry="13" fill="#6F7D57"/>
-    <g class="a-pose">
-      <path d="M60 322L296 268" stroke="${C.nuit}" stroke-width="11" stroke-linecap="round"/>
-      <path d="M96 414Q72 408 84 392Q104 356 150 336L240 330Q312 350 326 396Q330 416 314 418H100Z" fill="${C.nuit}"/>
-      <path d="M150 384Q222 366 312 392M132 398Q210 386 300 408" fill="none" stroke="${C.bleu}" stroke-width="2.5"/>
-      <path d="M142 346L152 226Q160 192 198 190Q232 194 236 230L244 344Z" fill="${C.indigo}"/>
-      <path d="M190 190L222 250L226 194Z" fill="${C.blanc}"/><path d="M196 190L224 252L240 300" fill="none" stroke="${C.nuit}" stroke-width="3"/>
-      <path d="M143 322L244 318L245 340L141 344Z" fill="${C.rouge}"/>
-      ${tete(200, 156)}
-      <path d="M184 222Q160 280 196 312L262 364" fill="none" stroke="${C.nuit}" stroke-width="42" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M184 222Q160 280 196 312L262 364" fill="none" stroke="${C.indigo}" stroke-width="37" stroke-linejoin="round" stroke-linecap="round"/>
-      <ellipse cx="278" cy="374" rx="17" ry="10" transform="rotate(24 278 374)" fill="${C.peau}"/>
-      <g transform="translate(296 268) rotate(-13)"><rect x="-4" y="-13" width="7" height="26" rx="3" fill="${C.ombre}"/><rect x="3" y="-6" width="56" height="12" rx="4" fill="${C.nuit}"/><path d="M12 0l5-3 5 3-5 3zM28 0l5-3 5 3-5 3zM44 0l5-3 5 3-5 3z" fill="${C.papier}"/></g>
-    </g>`,
+/** Le personnage articulé dans un dessin fixe, pieds en (x, y). `miroir` : tourné vers la gauche. */
+const perso = (pose, x, y, s = 1, miroir = false) => `<g transform="translate(${x} ${y}) scale(${miroir ? -s : s} ${s}) translate(-208 -412)">${dessinerFigure(pose, VUES.profil)}</g>`;
 
+/** Vu de dessus, quatre directions dont une en rouge : devant, droite, gauche, derrière. */
+const directions = (choix) => `${tatami()}<g transform="translate(200 250)">${[[0, -80, 0, -156], [84, 0, 160, 0], [-84, 0, -160, 0], [0, 90, 0, 166]].map((f, i) => (i === choix ? `<g class="a-fin">${fleche(...f, C.rouge, 20)}</g>` : fleche(...f, C.blanc, 12))).join("")}${dessus()}</g>`;
+
+export const DESSINS = {
   hajime: (id) => `${fond(id, C.bleu, C.papier)}
     <circle class="a-lever" cx="196" cy="214" r="84" fill="${C.rouge}"/>
     <path d="M0 262H120M250 244H400M40 236H150" stroke="${C.papier}" stroke-width="9" stroke-linecap="round"/>
@@ -228,9 +213,6 @@ export const DESSINS = {
     <path d="M172 282Q200 270 228 282V404H172Z" fill="${C.papier}"/><path d="M172 282Q200 296 228 282M184 288V318Q184 326 190 318V291" fill="${C.blanc}" stroke="${C.brume}" stroke-width="3"/>
     <path d="M128 404H272L258 420H142ZM186 420H214V446H186ZM150 446H250V458H150Z" fill="${C.ombre}"/><rect y="458" width="400" height="22" fill="${C.indigo}"/>`,
 
-  ritsurei: (id) => `${fond(id, C.eau, C.papier)}<rect y="438" width="400" height="42" fill="${C.mousse}"/>${jambes()}
-    <g class="a-saluer"><g transform="rotate(42 196 292)">${sabreCeinture()}${buste()}${manche("M188 212Q184 262 214 306")}<circle cx="219" cy="322" r="12" fill="${C.peau}"/></g></g>`,
-
   "shomen-ni-rei": (id) => `<rect width="400" height="480" fill="${C.brume}"/><path d="M70 40H330V320H70Z" fill="${C.papier}"/><path d="M56 0V326H76V40H324V326H344V0Z" fill="${C.ombre}"/>
     <rect x="70" y="300" width="260" height="26" fill="${C.nuit}"/>
     <path d="M146 62H254V262H146Z" fill="${C.blanc}" stroke="${C.indigo}" stroke-width="8"/><path d="M136 58H264M136 264H264" stroke="${C.nuit}" stroke-width="9" stroke-linecap="round"/><circle class="a-fin" cx="200" cy="140" r="36" fill="${C.rouge}"/>
@@ -244,10 +226,7 @@ export const DESSINS = {
     <path d="M230 250H330M20 300H80M250 330H380M30 360H120" stroke="${C.eau}" stroke-width="3" stroke-linecap="round"/>
     <path d="M0 440Q200 402 400 440V480H0Z" fill="${C.nuit}"/>${place(262, 440, .95, dos())}`,
 
-  kiritsu: (id) => `${fond(id, C.brume, C.papier)}<g class="a-approcher">${sabreCeinture()}${jambes()}${buste()}${manche("M184 212Q172 262 192 312")}<circle cx="195" cy="328" r="12" fill="${C.peau}"/></g>
-    <rect y="438" width="400" height="42" fill="${C.mousse}"/><g class="a-fin">${fleche(68, 410, 68, 130, C.rouge, 13)}</g>`,
-
-  migi: () => `${tatami()}<g transform="translate(200 250)">${fleche(0, -80, 0, -150, C.blanc, 12)}${fleche(0, 90, 0, 160, C.blanc, 12)}${fleche(-84, 0, -150, 0, C.blanc, 12)}<g class="a-fin">${fleche(84, 0, 160, 0, C.rouge, 20)}</g>${dessus()}</g>`,
+  migi: () => directions(1),
 
   sagatte: () => `${tatami()}<g opacity=".3">${place(272, 130, "-1.15 1.15", pied(C.papier))}${place(118, 210, 1.15, pied(C.papier))}</g>
     <g class="a-fin">${fleche(338, 200, 338, 340, C.rouge, 9)}</g><g class="a-fin a-tard">${fleche(52, 220, 52, 360, C.rouge, 9)}</g>
@@ -410,11 +389,62 @@ export const DESSINS = {
 
   "muga-mushin": () => `<rect width="400" height="480" fill="${C.papier}"/><path class="a-trait a-lent" pathLength="1" d="M150 386A140 140 0 1 1 226 392" fill="none" stroke="${C.nuit}" stroke-width="32" stroke-linecap="round"/><path class="a-fin a-tard" d="M226 392Q196 396 172 388" fill="none" stroke="${C.nuit}" stroke-width="7" stroke-linecap="round"/>
     <path d="M326 420H354V448H326Z" fill="${C.rouge}"/><circle cx="340" cy="434" r="7" fill="none" stroke="${C.papier}" stroke-width="2.5"/>`,
+
+  /* Voisins de « Saluts et ordres ». Clé : page du mot. */
+  suwariwaza: (id) => `${fond(id, C.eau, C.papier)}<rect y="400" width="400" height="80" fill="${C.mousse}"/><path class="a-trait" pathLength="1" d="M160 246Q250 218 372 262" fill="none" stroke="${C.rouge}" stroke-width="9" stroke-linecap="round"/>${perso(POSES.coupeAssise, 170, 436, 1.35)}`,
+
+  yoi: (id) => `${fond(id, C.nuit, C.papier)}<path d="M0 150H400V330H0Z" fill="${C.paille}" opacity=".55"/><ellipse class="a-lever" cx="200" cy="280" rx="190" ry="104" fill="${C.rouge}" opacity=".42"/><path d="M0 356Q70 330 128 268Q160 222 186 214L214 214Q240 224 276 274Q330 334 400 350V480H0Z" fill="${C.indigo}"/>
+    <path d="M160 232Q174 216 186 214H214Q228 218 240 232L226 246L214 236L200 256L186 238L174 248Z" fill="${C.brume}"/><path d="M0 392Q60 372 120 388T240 386T400 380V480H0Z" fill="${C.bleu}"/><path d="M0 424Q80 406 170 422T400 414V480H0Z" fill="${C.nuit}"/>`,
+
+  yame: (id) => `${fond(id, C.eau, C.papier)}<g class="a-approcher"><path d="M128 480V400H262V480Z" fill="${C.indigo}" stroke="${C.nuit}" stroke-width="4"/>
+    <path d="M136 404V360Q92 322 66 268Q58 246 76 240Q92 238 102 256L134 296V136Q134 116 150 116Q166 116 166 136V230H172V104Q172 84 188 84Q204 84 204 104V230H210V116Q210 98 225 98Q240 98 240 116V236H246V152Q246 136 259 136Q272 136 272 152V312Q272 362 252 404Z" fill="${C.peau}" stroke="${C.nuit}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M134 296Q152 318 150 350M160 262Q200 246 258 262M168 300Q210 284 258 296" fill="none" stroke="${C.ombre}" stroke-width="4" stroke-linecap="round"/></g><g class="a-fin" fill="none" stroke="${C.rouge}" stroke-width="9" stroke-linecap="round"><path d="M302 190Q322 240 306 296M334 166Q366 240 340 322"/></g>`,
+
+  matte: (id) => `${fond(id, C.indigo, C.brume)}<path d="M0 408Q180 392 400 410V480H0Z" fill="${C.bleu}"/><path d="M296 420Q310 320 282 230" fill="none" stroke="${C.nuit}" stroke-width="18" stroke-linecap="round"/><g fill="${C.indigo}"><ellipse cx="270" cy="200" rx="104" ry="34"/><ellipse cx="318" cy="258" rx="66" ry="22"/><ellipse cx="226" cy="154" rx="60" ry="24"/></g>
+    ${place(160, 432, 2.5, voyageur(C.rouge))}<g stroke="${C.papier}" stroke-width="3" stroke-linecap="round">${repete(34, (i) => `<path d="M${(i * 73) % 400} ${(i * 101) % 440}l-8 32"/>`)}</g>`,
+
+  reishiki: () => `<rect width="400" height="480" fill="${C.ombre}"/><path d="M0 60H400M0 120H400" stroke="${C.nuit}" stroke-width="2" opacity=".4"/><path d="M0-10H400V150H0Z" fill="#C9CDA6"/><path d="M0 20H400M0 48H400M0 76H400M0 104H400" stroke="#BCC196" stroke-width="2"/><path d="M0 146H400V168H0Z" fill="${C.indigo}"/><path d="M0 250H400M0 340H400M0 430H400" stroke="${C.nuit}" stroke-width="2" opacity=".35"/>
+    <g class="a-approcher">${[[142, 1], [258, -1]].map(([x, s]) => `<g transform="translate(${x} 318) scale(${s} 1)"><path d="M-40-90Q-34-124 4-122Q44-116 44-62Q34 0 40 60Q40 112 0 112Q-42 112-40 60Q-48-20-40-90Z" fill="${C.paille}" stroke="${C.nuit}" stroke-width="5"/><path d="M-28-84Q-22-110 4-108Q32-104 32-60Q22 0 28 58Q28 98 0 98Q-30 98-28 58Q-36-20-28-84Z" fill="none" stroke="${C.ombre}" stroke-width="3"/><path d="M10-86Q-34-50-40 20M10-86Q36-50 38 20" fill="none" stroke="${C.rouge}" stroke-width="13" stroke-linecap="round"/></g>`).join("")}</g>`,
+
+  seiretsu: (id) => `${fond(id, C.brume, C.papier)}<path d="M0 230H400V480H0Z" fill="#C9CDA6"/><path d="M0 230H400" stroke="${C.ombre}" stroke-width="7"/><path d="M0 270H400M0 310H400M0 420H400M0 450H400" stroke="#BCC196" stroke-width="2"/><path class="a-trait" pathLength="1" d="M0 398H400" stroke="${C.rouge}" stroke-width="7"/><g class="a-gauche">${[58, 153, 248, 343].map((x) => place(x, 390, .56, dos())).join("")}</g>`,
+
+  senseinirei: (id) => `${fond(id, C.eau, C.papier)}<rect y="336" width="400" height="144" fill="#C9CDA6"/><path d="M0 336H400" stroke="${C.ombre}" stroke-width="6"/>${perso(POSES.salutAssis, 118, 420, 1.08)}${perso(POSES.assis, 292, 420, 1.08, true)}`,
+  tagainirei: (id) => `${fond(id, C.bleu, C.papier)}<rect y="336" width="400" height="144" fill="#C9CDA6"/><path d="M0 336H400" stroke="${C.ombre}" stroke-width="6"/>${perso(POSES.salutAssis, 112, 420, 1.08)}${perso(POSES.salutAssis, 290, 420, 1.08, true)}`,
+  onegaishimasu: (id) => `${fond(id, C.brume, C.papier)}<rect y="370" width="400" height="110" fill="#C9CDA6"/><path d="M0 370H400" stroke="${C.ombre}" stroke-width="6"/>${perso(POSES.salutDebout, 92, 436, 1.02)}${perso(POSES.salutDebout, 306, 436, 1.02, true)}`,
+
+  sonomama: (id) => `${fond(id, C.bleu, C.papier)}<path d="M0 420Q200 396 400 420V480H0Z" fill="${C.mousse}"/><path d="M76 374H324V400H76ZM96 400H304V452H96Z" fill="${C.eau}" stroke="${C.nuit}" stroke-width="4"/>${perso(POSES.unGenou, 196, 362, 1.12)}
+    <g transform="translate(-24 -32)"><path d="M196 92Q202 74 222 74Q236 74 240 84L254 88L240 92Q236 108 216 108Q204 108 178 122Q184 104 196 92Z" fill="${C.rouge}" stroke="${C.nuit}" stroke-width="3"/><circle cx="234" cy="84" r="2.5" fill="${C.nuit}"/><path d="M212 108V118M222 107V118" stroke="${C.nuit}" stroke-width="3"/></g>`,
+
+  tachiwaza: (id) => `${fond(id, C.eau, C.papier)}<rect y="404" width="400" height="76" fill="${C.mousse}"/>${perso(POSES.gardeMoyenne, 150, 434, 1.15)}`,
+
+  motoe: () => `${tatami()}<circle cx="122" cy="330" r="30" fill="${C.rouge}"/><circle cx="122" cy="330" r="44" fill="none" stroke="${C.rouge}" stroke-width="6"/><path class="a-trait" pathLength="1" d="M122 270Q120 110 220 104Q330 110 326 230Q316 336 196 332" fill="none" stroke="${C.blanc}" stroke-width="15" stroke-linecap="round"/><path class="a-fin" d="M222 304L188 332L224 358" fill="none" stroke="${C.blanc}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`,
+
+  hidari: () => directions(2),
+  mae: () => directions(0),
+  ushiro: () => directions(3),
+
+  dame: (id) => `${fond(id, C.brume, C.papier)}<rect y="404" width="400" height="76" fill="${C.mousse}"/>${perso(POSES.voute, 180, 436, 1.15)}<g stroke="${C.rouge}" stroke-width="30" stroke-linecap="round" opacity=".9"><path class="a-trait" pathLength="1" d="M70 120L318 392"/><path class="a-trait a-tard" pathLength="1" d="M300 130L84 396"/></g>`,
+
+  yamesoremade: (id) => `${fond(id, C.indigo, C.paille)}<circle cx="190" cy="276" r="92" fill="${C.rouge}"/><path d="M0 280H400V480H0Z" fill="${C.bleu}"/><g class="a-fin" stroke="${C.rouge}" stroke-width="11" stroke-linecap="round"><path d="M112 304H268M134 330H246M122 356H258M154 382H226M172 408H208"/></g><path d="M0 330H70M310 350H400M0 420H100M290 440H370" stroke="${C.eau}" stroke-width="4" stroke-linecap="round"/>
+    <g class="a-envol" fill="none" stroke="${C.nuit}" stroke-width="5" stroke-linecap="round"><path d="M70 150q12-14 22 0q10-14 22 0M130 112q10-12 18 0q8-12 18 0M46 108q8-10 14 0q7-10 14 0"/></g>`,
+
+  shiuchikotai: (id) => `${fond(id, C.eau, C.papier)}<g transform="translate(118 336) rotate(-90)">${sabre(200, C.rouge)}</g><g transform="translate(282 336) scale(-1 1) rotate(-90)">${sabre(200, C.bleu)}</g><g class="a-fin" fill="none" stroke="${C.nuit}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M158 178Q200 146 240 176M216 178L244 180L238 152"/><path d="M242 274Q200 306 160 276M184 274L156 272L162 300"/></g>`,
+
+  sotai: (id) => `${fond(id, C.eau, C.papier)}<rect y="380" width="400" height="100" fill="#C9CDA6"/><path d="M0 380H400" stroke="${C.ombre}" stroke-width="6"/>${perso(POSES.gardeMoyenne, 66, 436, .92)}${perso(POSES.gardeMoyenne, 334, 436, .92, true)}`,
+
+  taninzugake: () => `${tatami()}<g transform="translate(200 250)"><circle r="78" fill="${C.papier}" opacity=".6"/>${dessus(C.rouge)}${[40, 140, 220, 320].map((a) => `<g transform="rotate(${a})"><g class="a-approcher"><g transform="translate(0 168) scale(.78)">${dessus(C.bleu)}</g></g></g><g transform="rotate(${a})" class="a-fin">${fleche(0, 124, 0, 88, C.nuit, 7)}</g>`).join("")}</g>`,
+
+  renshu: (id) => `${fond(id, C.brume, C.papier)}<rect y="404" width="400" height="76" fill="${C.mousse}"/><g opacity=".22">${perso(POSES.gardeHaute, 92, 436, .98)}</g><g opacity=".45">${perso(POSES.gardeHaute, 126, 436, .98)}</g><g opacity=".6">${perso(POSES.gardeMoyenne, 158, 436, .98)}</g>${perso(POSES.coupeFinie, 192, 436, .98)}`,
+
+  mitorigeiko: (id) => `${fond(id, C.eau, C.papier)}<path d="M14 256Q110 128 206 130Q306 134 388 256Q300 372 200 374Q100 370 14 256Z" fill="${C.blanc}" stroke="${C.nuit}" stroke-width="9"/><circle cx="201" cy="252" r="112" fill="${C.bleu}" stroke="${C.nuit}" stroke-width="6"/><circle cx="201" cy="252" r="86" fill="${C.papier}"/>${perso(POSES.gardeHaute, 200, 326, .43)}
+    <path d="M22 206Q110 96 206 98Q310 102 382 206" fill="none" stroke="${C.nuit}" stroke-width="7" stroke-linecap="round"/><path d="M52 160L30 132M102 122L88 90M162 100L156 68M236 100L242 68M300 124L316 94" stroke="${C.nuit}" stroke-width="8" stroke-linecap="round"/><circle cx="262" cy="196" r="12" fill="${C.blanc}"/>`,
+
+  tandokurenshu: (id) => `${fond(id, C.nuit, C.indigo)}<path d="M40 60H270V270H40Z" fill="${C.nuit}" stroke="${C.ombre}" stroke-width="11"/><circle cx="118" cy="138" r="38" fill="${C.blanc}"/><path d="M155 60V270M40 165H270" stroke="${C.ombre}" stroke-width="5"/><path d="M0 316H400V480H0Z" fill="${C.bleu}"/><path d="M0 316H400M60 316L-60 480M150 316L100 480M250 316L300 480M340 316L460 480" stroke="${C.nuit}" stroke-width="3"/><path d="M130 330H240L300 470H110Z" fill="${C.eau}" opacity=".45"/>${perso(POSES.gardeMoyenne, 180, 432, .62)}`,
 };
 
 /** `titre` décrit l'image aux lecteurs d'écran ; vide = image décorative. */
 export function dessiner(mot, titre = mot.dessin) {
   const id = `d${++compteur}`; // identifiants uniques : le même dessin peut apparaître deux fois
   const a11y = titre ? `role="img" aria-label="${titre}"` : `aria-hidden="true"`;
-  return `<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" ${a11y}>${DESSINS[mot.id](id)}</svg>`;
+  return `<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" ${a11y}>${DESSINS[mot.page ?? mot.id](id)}</svg>`;
 }

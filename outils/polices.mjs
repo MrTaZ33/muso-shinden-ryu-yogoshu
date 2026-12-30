@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const latin = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("") + "ÀÂÇÉÈÊËÎÏÔÙÛÜŒàâçéèêëîïôùûüœāēīōūŌ«»’“”…–\u00a0";
-const japonais = lire("js/mots.js").match(/[\u3000-\u30ff\u3400-\u9fff]/g).join("");
+const japonais = (lire("js/mots.js") + lire("js/app.js")).match(/[\u3000-\u30ff\u3400-\u9fff]/g).join("");
 const texte = [...new Set(latin + japonais)].sort().join("");
 
 const polices = [

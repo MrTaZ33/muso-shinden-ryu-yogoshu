@@ -1,7 +1,7 @@
 {
-  "name": "Un mot, un geste",
-  "short_name": "Mot Iaido",
-  "description": "Le vocabulaire du iaidô, un mot illustré par jour.",
+  "name": "Muso Shinden Ryu no Yôgoshû",
+  "short_name": "Yôgoshû",
+  "description": "Glossaire illustré du iaidô : les mots, les kanji et les gestes animés.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",

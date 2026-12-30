@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { MOTS } from "../js/mots.js";
+import { DESSINS } from "../js/dessins.js";
+import { aplatir, chercher, grouper } from "../js/glossaire.js";
+import { GESTES } from "../js/gestes.js";
+import { melanger, squelette } from "../js/figure.js";
+
+test("le glossaire se range par rubrique ou de A à Z sans perdre de mot", () => {
+  const e = aplatir(MOTS), alpha = grouper(e, "alpha"), rubriques = grouper(e, "rubrique");
+  for (const g of [alpha, rubriques]) assert.equal(g.flatMap(([, l]) => l).length, e.length);
+  const lettres = alpha.map(([l]) => l);
+  assert.deepEqual(lettres, [...lettres].sort());
+  assert.equal(rubriques[0][0], "Saluts et ordres");
+});
+
+test("les gestes respectent le corps : longueurs constantes, rien sous le sol", () => {
+  const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const [id, { versions }] of Object.entries(GESTES)) {
+    assert.ok(aplatir(MOTS).some((t) => t.page === id), id);
+    for (const v of versions) {
+      const poses = v.etapes.flatMap((e) => { assert.ok(e.texte); return e.poses; });
+      poses.forEach((p, i) => {
+        for (const k of [0, .25, .5, .75]) {
+          const s = squelette(poses[i + 1] ? melanger(p, poses[i + 1], k) : p);
+          for (const c of ["g", "d"]) {
+            const ou = `${id}, ${v.nom}, pose ${i} + ${k}, ${c}`;
+            assert.ok(Math.abs(dist(s[c].hanche, s[c].genou) - 84) < .1 && Math.abs(dist(s[c].genou, s[c].cheville) - 84) < .1, "jambe : " + ou);
+            assert.ok(Math.abs(dist(s[c].epaule, s[c].coude) - 56) < .1 && Math.abs(dist(s[c].coude, s[c].main) - 54) < .1, "bras : " + ou);
+            for (const a of ["genou", "cheville", "plante", "main"]) assert.ok(s[c][a][1] > 2, `${a} sous le sol : ${ou}`);
+          }
+        }
+        // Une pose doit être atteignable : sinon le membre s'arrête avant sa cible.
+        const s = squelette(p);
+        for (const c of ["g", "d"]) {
+          assert.ok(dist(s[c].main, p.mains[c]) < 2, `main hors de portée : ${id}, ${v.nom}, pose ${i}, ${c}`);
+          assert.ok(dist(s[c].cheville, p.jambes[c].cheville) < 2, `pied hors de portée : ${id}, ${v.nom}, pose ${i}, ${c}`);
+        }
+      });
+    }
+  }
+});
+
+test("la recherche tolère accents, tirets et orthographe du glossaire", () => {
+  const e = aplatir(MOTS);
+  const trouve = (q) => chercher(e, q).map((x) => x.romaji);
+  assert.ok(trouve("Itchi").includes("Ichi"));
+  assert.ok(trouve("jodan").includes("Jôdan no kamae"));
+  assert.ok(trouve("maai").includes("Ma-ai"));
+  assert.ok(trouve("vague").includes("Iwanami"));
+  assert.ok(trouve("岩浪").includes("Iwanami"));
+  assert.equal(trouve("zzz").length, 0);
+});
+
+test("chaque mot est complet et son dessin ne trahit pas son nom", () => {
+  assert.equal(new Set(MOTS.map((m) => m.id)).size, MOTS.length);
+  const termes = aplatir(MOTS).map((t) => t.romaji);
+  assert.deepEqual(termes.filter((t, i) => termes.indexOf(t) !== i), [], "terme en double");
+  for (const m of aplatir(MOTS).filter((x) => x.principal || x.definition)) {
+    for (const c of ["romaji", "kanji", "kana", "dire", "rubrique", "sens", "definition", "dessin"]) assert.ok(m[c], `${m.page}.${c}`);
+    assert.ok(DESSINS[m.page] || GESTES[m.page], `dessin manquant : ${m.page}`);
+    assert.equal(m.morceaux.map((x) => x[0]).join(""), m.kanji, `découpage de ${m.page}`);
+    assert.ok(!m.dessin.toLowerCase().includes(m.romaji.toLowerCase()), `le dessin nomme le mot : ${m.page}`);
+    if (m.principal) assert.ok(m.voisins.length >= 2 && m.voisins.length <= 3);
+  }
+});
+
+test("chaque terme du glossaire a sa propre page", () => {
+  const e = aplatir(MOTS);
+  assert.equal(new Set(e.map((t) => t.page)).size, e.length);
+  assert.equal(e.find((t) => t.romaji === "Yoi").page, "yoi");
+});
+
+test("tous les fichiers mis en cache hors ligne existent", () => {
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  const liste = [...sw.matchAll(/"\.\/([^"]*)"/g)].map((m) => m[1]).filter(Boolean);
+  assert.ok(liste.length > 8);
+  for (const f of liste) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+});

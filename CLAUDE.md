@@ -1,26 +1,30 @@
-# Un mot, un geste
+# Muso Shinden Ryu no Yôgoshû
 
-Site installable (PWA) qui fait découvrir le vocabulaire du iaidô, un mot illustré par jour. Public : un pratiquant et son dojo, francophones. Interface, commentaires et commits en français.
+Glossaire illustré du iaidô, site installable (PWA). Public : un pratiquant et son dojo, francophones. Interface, commentaires et commits en français.
 
 ## Décisions prises avec l'utilisateur (ne pas les rouvrir sans lui)
 
-- Un mot principal par jour et 2 ou 3 voisins. **Pas de quiz, pas de cartes mémoire, pas de score, pas de série de jours.**
-- Le seul rappel est le « clin d'œil » : l'image d'un ancien mot sans son nom, à révéler. `dessin` ne doit donc jamais contenir le nom du mot.
-- Parcours personnel : il attend en cas d'absence, un seul mot par jour d'ouverture, aucun rattrapage.
-- Tout le glossaire est consultable dès le premier jour.
+- L'accueil est le glossaire, par rubrique ou de A à Z, avec recherche. **Plus de mot du jour ni de progression** (abandonnés à sa demande). Pas de quiz noté, pas de score, pas de série de jours.
+- « Tu t'en souviens ? » : écran à part, une image au hasard sans son nom. `dessin` ne doit donc jamais contenir le nom du mot.
+- But : une fiche complète pour chacun des 194 mots (prononciation, kanji décomposés, définition, dessin). Un dessin par mot qui n'est pas un geste.
+- Mots de geste : personnage articulé (`js/figure.js`) qui exécute l'action exacte, lecture, ralenti, étape par étape. L'image de mémoire passe plus bas dans la fiche.
+- Katas : image du nom, plus une animation du geste clé (pas le kata entier).
+- **Méthode : écrire les étapes d'un geste, les faire valider par l'utilisateur, puis seulement animer.**
+- Seiza est le modèle validé. On avance rubrique par rubrique ; « Saluts et ordres » est complète (36 fiches, 8 gestes).
 - École : Muso Shinden Ryu uniquement (pas de Seitei).
 - Définitions **reformulées** à partir du glossaire de la FEI, toujours cité comme source. Ne pas copier ses phrases.
 - Chaque fiche porte « À vérifier » tant que le professeur ne l'a pas relue (`verifie: true` seulement sur demande de l'utilisateur).
-- Sans compte, sans serveur, sans notification, sans mesure d'audience. La progression reste dans `localStorage`.
+- Sans compte, sans serveur, sans notification, sans mesure d'audience, sans rien enregistrer.
 - Audio : voix japonaise de l'appareil, à partir des kana.
 - Style estampe épurée : indigo et vermillon sur papier. Notions abstraites : scène ou métaphore.
 - Hébergement : GitHub Pages, branche `main` (tout push met le site public à jour). Publié avant la relecture par le professeur, à la demande de l'utilisateur.
 
 ## Organisation
 
-- `js/mots.js` : contenu, dans l'ordre du parcours (bases d'abord, notions abstraites à la fin). Tout le glossaire de la FEI y est, en mot principal ou en voisin. La progression est un simple index : insérer ou déplacer une fiche décale les parcours en cours
+- `js/mots.js` : contenu. Tout le glossaire de la FEI y est, en mot principal ou en voisin
 - `js/dessins.js` : une fonction SVG par mot, repère 400 × 480, coin haut droit libre pour le cartouche
-- `js/parcours.js` : logique pure, testée
+- `js/glossaire.js` : logique pure, testée
+- `js/figure.js` : corps en 3D projeté à plat ; `js/gestes.js` : étapes et poses ; `js/lecteur.js` : commandes
 - `js/app.js` : affichage, navigation par `#/`, audio
 - `sw.js` : hors ligne ; ajouter tout nouveau fichier à `FICHIERS`
 
@@ -32,6 +36,8 @@ Aucune dépendance ni étape de construction : rester ainsi. Chemins relatifs ob
 2. Dessin du même `id` dans `js/dessins.js`. L'état dessiné est l'état final ; les classes `a-*` de `style.css` ne définissent que le départ.
 3. `node outils/polices.mjs` pour inclure les nouveaux kanji dans la police.
 4. `npm test`, puis vérifier à l'œil sur mobile et grand écran.
+
+Compléter un voisin : ajouter `kana`, `dire`, `morceaux`, `definition` et `dessin` à son entrée dans `js/mots.js`, puis un dessin (`js/dessins.js`) ou un geste (`js/gestes.js`) dont la clé est sa `page` (nom sans accent ni espace). Les tests refusent une main ou un pied hors de portée, ou un membre sous le sol.
 
 ## Commandes
 
