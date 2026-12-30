@@ -1,7 +1,9 @@
 // Lecteur de geste : lecture, pause, ralenti, étape par étape, de profil ou de face.
+// Les gestes marqués `volume` s'affichent en 3D (js/volume.js) ; le dessin reste le secours.
 import { C } from "./couleurs.js";
 import { dessinerFigure, melanger, VUES } from "./figure.js";
 
+const HAUTEUR = 13; // hauteur de la vue, en degrés (la même que le dessin)
 const DUREE = 750, ARRET = 450; // par pose, et à la fin de chaque étape (ms)
 /** Départ et arrivée en douceur, sans marquer d'arrêt aux poses intermédiaires. */
 const doux = (k, debut, fin) => (debut && fin ? k * k * (3 - 2 * k) : debut ? k * k : fin ? 1 - (1 - k) ** 2 : k);
@@ -18,21 +20,27 @@ export const vignette = (geste, titre) => `<svg viewBox="0 0 400 480" preserveAs
 /** Installe le lecteur : `scene` (image), `barre` (légende et commandes), `liste` (versions et étapes). */
 export function monterGeste(scene, barre, liste, geste, titre) {
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let version = 0, etape = 0, pose, angle = VUES.profil, file = [], lecture = false, ralenti = false, deFace = false, boucle = 0;
+  let version = 0, etape = 0, pose, angle = VUES.profil, file = [], lecture = false, ralenti = false, boucle = 0;
+  let vise = angle, hauteur = HAUTEUR, viseHaut = hauteur, zoom = 1, volume = null; // `volume` : fonction qui dessine en 3D, une fois prête
 
-  scene.innerHTML = `
-    <svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${titre} : geste animé, décrit étape par étape">${DECOR}<g class="figure" ${repere(geste)}></g></svg>`;
+  const dessin = `<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${titre} : geste animé, décrit étape par étape">${DECOR}<g class="figure" ${repere(geste)}></g></svg>`;
+  scene.innerHTML = dessin;
   barre.innerHTML = `<p class="legende"></p>
     <div class="commandes">
       <button type="button" data-a="avant" aria-label="Étape précédente">‹</button>
       <button type="button" data-a="lire" class="lire"></button>
       <button type="button" data-a="apres" aria-label="Étape suivante">›</button>
       <button type="button" data-a="ralenti" aria-pressed="false">Ralenti</button>
-      <button type="button" data-a="face" aria-pressed="false">De face</button>
-    </div>`;
-  const figure = scene.querySelector(".figure"), bouton = (a) => barre.querySelector(`[data-a=${a}]`);
+      ${geste.volume ? "" : `<button type="button" data-a="face" aria-pressed="false">De face</button>`}
+    </div>
+    ${geste.volume ? `<div class="commandes vues" hidden>
+      <button type="button" data-vue="${VUES.profil}">Profil</button><button type="button" data-vue="${VUES.face}">Face</button><button type="button" data-vue="90">Dos</button>
+      <button type="button" data-vue="dessus">Dessus</button><button type="button" data-a="moins" aria-label="Éloigner">−</button><button type="button" data-a="plus" aria-label="Rapprocher">+</button>
+      <button type="button" data-a="dessin" aria-pressed="false">Voir l’ancien dessin</button>
+    </div>` : ""}`;
+  const bouton = (a) => barre.querySelector(`[data-a=${a}]`);
   const etapes = () => geste.versions[version].etapes;
-  const montrer = () => { figure.innerHTML = dessinerFigure(pose, angle); };
+  const montrer = () => { if (volume) volume(pose, angle, hauteur, zoom); else scene.querySelector(".figure").innerHTML = dessinerFigure(pose, angle); };
 
   function legende() {
     barre.querySelector(".legende").innerHTML = `<b>${etape + 1}/${etapes().length}</b> ${etapes()[etape].texte}`;
@@ -51,8 +59,8 @@ export function monterGeste(scene, barre, liste, geste, titre) {
     const image = (t) => {
       if (!scene.isConnected) return; // la page a changé
       debut ??= t;
-      const vise = deFace ? VUES.face : VUES.profil, tourne = Math.abs(vise - angle) > .5;
-      angle = tourne && !calme ? angle + (vise - angle) * .16 : vise;
+      const tourne = Math.abs(vise - angle) + Math.abs(viseHaut - hauteur) > .5, part = tourne && !calme ? .16 : 1;
+      angle += (vise - angle) * part; hauteur += (viseHaut - hauteur) * part;
       const but = file[0];
       if (but) {
         if (but.etape !== etape) { etape = but.etape; legende(); }
@@ -92,6 +100,37 @@ export function monterGeste(scene, barre, liste, geste, titre) {
   bouton("apres").onclick = () => aller(etape + 1);
   bouton("lire").onclick = () => { if (lecture) { lecture = false; cancelAnimationFrame(boucle); legende(); } else lire(); };
   bouton("ralenti").onclick = (e) => { ralenti = !ralenti; e.currentTarget.setAttribute("aria-pressed", ralenti); if (file.length && lecture) animer(); };
-  bouton("face").onclick = (e) => { deFace = !deFace; e.currentTarget.setAttribute("aria-pressed", deFace); if (lecture || !file.length) animer(); };
+  /** Tourne la vue en douceur, sans interrompre le geste. */
+  const orienter = (a, h) => { vise = a; viseHaut = h; if (!lecture && !file.length) animer(); };
+  if (bouton("face")) bouton("face").onclick = (e) => { const deFace = vise !== VUES.face; e.currentTarget.setAttribute("aria-pressed", deFace); orienter(deFace ? VUES.face : VUES.profil, hauteur); };
   choisir(0);
+  if (geste.volume) installerVolume();
+
+  async function installerVolume() {
+    const vues = barre.querySelector(".vues"), immobile = () => !lecture && !file.length;
+    const zoomer = (f) => { zoom = Math.min(3.2, Math.max(.8, zoom * f)); if (immobile()) montrer(); };
+    const entrer = async () => {
+      const { monterVolume } = await import("./volume.js");
+      if (!scene.isConnected) return;
+      volume = monterVolume(scene, titre, {
+        redessiner: montrer, zoomer,
+        tourner: (dx, dy) => { angle = vise = angle + dx * .5; hauteur = viseHaut = Math.min(88, Math.max(2, hauteur + dy * .35)); if (immobile()) montrer(); },
+      });
+      montrer();
+    };
+    try { await entrer(); } catch (erreur) { console.warn("3D indisponible, le dessin la remplace.", erreur); volume = null; scene.innerHTML = dessin; montrer(); return; }
+    vues.hidden = false;
+    vues.querySelectorAll("[data-vue]").forEach((b) => { b.onclick = () => {
+      const dessus = b.dataset.vue === "dessus", a = dessus ? angle : Number(b.dataset.vue);
+      orienter(angle + ((a - angle + 540) % 360 + 360) % 360 - 180, dessus ? 80 : HAUTEUR); // par le plus court chemin
+    }; });
+    bouton("plus").onclick = () => zoomer(1.25);
+    bouton("moins").onclick = () => zoomer(.8);
+    bouton("dessin").onclick = async (e) => {
+      const b = e.currentTarget, versDessin = !!volume;
+      b.setAttribute("aria-pressed", versDessin);
+      if (versDessin) { volume = null; scene.innerHTML = dessin; montrer(); } else await entrer();
+      for (const x of vues.querySelectorAll("[data-vue=dessus], [data-a=plus], [data-a=moins]")) x.disabled = versDessin;
+    };
+  }
 }
