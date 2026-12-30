@@ -1,0 +1,148 @@
+/* Polices réduites aux caractères utilisés : voir outils/polices.mjs */
+@font-face { font-family: "Shippori"; src: url("polices/shippori.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Zen Kaku"; src: url("polices/zenkaku-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Zen Kaku"; src: url("polices/zenkaku-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --papier: #E8EAE0; --clair: #F7F7F0; --brume: #CBD6D3; --bleu: #3F6C88;
+  --indigo: #1F3A5F; --nuit: #14263F; --rouge: #B72B14;
+  --titre: "Shippori", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --texte: "Zen Kaku", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--papier); color: var(--nuit); font: 1.0625rem/1.6 var(--texte); padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--indigo); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
+h1, h2 { font-family: var(--titre); line-height: 1.15; text-wrap: balance; }
+h1:focus { outline: none; }
+h2 { font-size: 1.375rem; margin-bottom: .75rem; }
+.evitement { position: absolute; left: -99rem; }
+.evitement:focus { left: 1rem; top: 1rem; z-index: 5; background: var(--clair); padding: .5rem 1rem; }
+
+/* L'estampe et son cartouche */
+.estampe { position: relative; overflow: hidden; background: var(--indigo); }
+.image { height: 100%; }
+.estampe svg { display: block; width: 100%; height: 100%; }
+.cartouche {
+  position: absolute; top: 1rem; right: 1rem; writing-mode: vertical-rl;
+  background: var(--rouge); color: #fff; font: 700 1.75rem/1 var(--titre); letter-spacing: .08em;
+  padding: .7rem .5rem .6rem; border: 2px solid var(--papier); outline: 2px solid var(--rouge);
+}
+.rejouer {
+  position: absolute; left: 1rem; bottom: 1rem; min-height: 2.75rem; padding: .3rem 1rem;
+  background: var(--papier); border: 2px solid var(--nuit); font-weight: 700;
+}
+.estampe-principale { height: min(118vw, 62vh); }
+
+/* La fiche */
+.contenu { padding: 1.5rem 1.25rem 2rem; max-width: 40rem; }
+.contenu > * + section { margin-top: 2.25rem; }
+.rubrique { color: var(--bleu); font-weight: 700; filter: brightness(.8); }
+.nom { font-size: clamp(2.25rem, 11vw, 3.5rem); overflow-wrap: anywhere; }
+.sens { font-size: 1.3rem; margin-top: .25rem; }
+.ecoute { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1rem 0 1.25rem; }
+.bouton { min-height: 2.75rem; padding: .4rem 1.2rem; border: 0; background: var(--indigo); color: #fff; font-weight: 700; }
+.bouton:hover { background: var(--nuit); }
+.etat { flex-basis: 100%; font-size: .95rem; }
+.etat:empty { display: none; }
+.morceaux { list-style: none; padding: 0; margin-top: 1.5rem; display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.25rem; }
+.morceaux li { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: center; }
+.morceaux b { font: 700 2rem/1.2 var(--titre); color: var(--indigo); }
+.voisins { list-style: none; padding: 0; }
+.voisins li { padding: .75rem 0; border-top: 1px solid #A9B7B8; }
+.voisins strong { font-size: 1.1rem; }
+[lang="ja"] { font-family: var(--titre); }
+.voisins [lang="ja"], .liste [lang="ja"] { margin-left: .5rem; color: var(--indigo); }
+.voisins p { margin: 0; }
+.source { font-size: .95rem; }
+.source p + p { margin-top: .5rem; }
+.averif { border-left: 6px solid var(--rouge); padding-left: .75rem; }
+
+/* Clin d'œil : un ancien mot, sans son nom */
+.clin { background: var(--brume); padding: 1.25rem; display: grid; grid-template-columns: 7.5rem 1fr; gap: 0 1.25rem; align-items: center; }
+.clin .estampe { height: 9rem; grid-row: span 2; }
+.clin h2 { margin: 0 0 .5rem; align-self: end; }
+.clin .reponse { align-self: start; }
+.clin .reponse strong { display: block; font: 700 1.5rem/1.2 var(--titre); }
+
+/* Glossaire */
+.glossaire { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem; }
+.glossaire h1 { font-size: 2.25rem; }
+.recherche { display: grid; gap: .4rem; margin: 1.25rem 0 .75rem; }
+.recherche input { min-height: 3rem; padding: .5rem .9rem; border: 2px solid var(--indigo); border-radius: 0; background: var(--clair); width: 100%; }
+.liste { list-style: none; padding: 0; margin-bottom: 2rem; }
+.liste a { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; align-items: center; padding: .6rem 0; min-height: 3rem; color: var(--nuit); text-decoration: none; border-top: 1px solid #A9B7B8; }
+.liste a:hover strong { text-decoration: underline; }
+.liste .estampe { height: 4.75rem; }
+.liste .court { grid-column: 2; }
+.liste span.def { display: block; }
+.glossaire h2 { margin-top: 1.75rem; }
+
+/* Navigation, à portée de pouce */
+.nav { position: fixed; inset: auto 0 0; z-index: 2; display: flex; background: var(--nuit); padding-bottom: env(safe-area-inset-bottom); }
+.nav a { flex: 1; text-align: center; padding: .95rem .5rem; color: #fff; text-decoration: none; font-weight: 700; border-top: 5px solid transparent; }
+.nav a[aria-current] { border-top-color: #E0563D; }
+.nav a:focus-visible { outline-color: #fff; outline-offset: -5px; }
+
+@media (min-width: 52rem) {
+  body { padding: 4.25rem 0 0; }
+  .nav { inset: 0 0 auto; justify-content: flex-end; padding: 0 2rem; }
+  .nav a { flex: 0 auto; padding: 1rem 1.5rem; border-top: 0; border-bottom: 5px solid transparent; }
+  .nav a[aria-current] { border-bottom-color: #E0563D; }
+  .fiche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .estampe-principale { position: sticky; top: 4.25rem; height: calc(100vh - 4.25rem); }
+  .contenu { padding: 3rem clamp(2rem, 5vw, 5rem); }
+  .cartouche { font-size: 2.25rem; top: 1.75rem; right: 1.75rem; }
+}
+
+/* Animations : seul le départ est défini, l'arrivée est le dessin lui-même. Jouées une fois. */
+.anime .a-pose { animation: pose 1.4s .3s ease-out both; }
+.anime .a-lever { animation: lever 2.4s .2s cubic-bezier(.2, .7, .3, 1) both; }
+.anime .a-envol { animation: envol 3s ease-out both; }
+.anime .a-trait { stroke-dasharray: 1; animation: trait .7s .5s cubic-bezier(.6, 0, .2, 1) both; }
+.anime .a-poser { animation: poser 1s 1.2s ease-out both; }
+.anime .a-balayer { animation: balayer .8s .9s cubic-bezier(.5, 0, .2, 1) both; }
+.anime .a-eventail { animation: paraitre .5s 1.5s both; }
+.anime .a-glisser { animation: glisser .9s 1.2s ease-in both; }
+.anime .a-fin { animation: paraitre .5s 1.1s both; }
+.anime .a-tard { animation-delay: 1.9s; }
+.anime .a-abattre { transform-origin: 168px 262px; animation: abattre .6s .5s cubic-bezier(.6, 0, .1, 1) both; }
+.anime .a-gicler { animation: gicler .5s 1s ease-out both; }
+.anime .a-armer { transform-origin: 192px 206px; animation: armer 1.1s .4s cubic-bezier(.3, 0, .2, 1) both; }
+.anime .a-pas1 { animation: pas1 .8s .6s ease-in-out both; }
+.anime .a-pas2 { animation: pas2 .7s 1.4s ease-in-out both; }
+.anime .a-approcher { animation: approcher 1.4s .4s ease-in-out both; }
+.anime .a-vague { animation: vague 1.8s .2s cubic-bezier(.3, 0, .2, 1) both; }
+.anime .a-embrun { animation: embrun .8s 1.6s ease-out both; }
+.anime .a-derive1 { animation: derive1 9s ease-out both; }
+.anime .a-derive2 { animation: derive2 9s ease-out both; }
+.anime .a-vaciller { animation: vaciller 2.6s .7s ease-out both; }
+
+@keyframes pose { from { transform: translateY(-46px); } }
+@keyframes lever { from { transform: translateY(170px); } }
+@keyframes envol { from { transform: translate(-70px, 50px); opacity: 0; } }
+@keyframes trait { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes poser { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes balayer { from { transform: rotate(-110deg); } }
+@keyframes paraitre { from { opacity: 0; } }
+@keyframes glisser { from { transform: translate(-26px, -13px); } }
+@keyframes abattre { from { transform: rotate(-105deg); } }
+@keyframes gicler { from { transform: translate(-50px, -70px); opacity: 0; } }
+@keyframes armer { from { transform: rotate(75deg); } }
+@keyframes pas1 { from { transform: translateY(136px); } }
+@keyframes pas2 { from { transform: translateY(136px); } }
+@keyframes approcher { from { transform: translateY(70px); } }
+@keyframes vague { from { transform: translate(-190px, 60px); } }
+@keyframes embrun { from { transform: translate(-30px, 40px); opacity: 0; } }
+@keyframes derive1 { from { transform: translateX(-90px); } }
+@keyframes derive2 { from { transform: translateX(80px); } }
+@keyframes vaciller { 0% { transform: none; } 14% { transform: skewX(-38deg) scaleY(.6); } 34% { transform: skewX(16deg) scaleY(.85); } 54% { transform: skewX(-8deg); } 74% { transform: skewX(4deg); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .anime [class^="a-"] { animation: none; stroke-dasharray: none; }
+  .rejouer { display: none; }
+}

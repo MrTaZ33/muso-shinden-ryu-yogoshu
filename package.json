@@ -1,0 +1,9 @@
+{
+  "name": "iaido-mot-du-jour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes http-server -p 4173 -c-1 .",
+    "test": "node --test tests/*.test.js"
+  }
+}
