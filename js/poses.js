@@ -52,11 +52,15 @@ export function porter(pose, { garde = [36, 14, -15], axe = [1, .2, .28] } = {})
   const g = [pose.hanche[0] + x, pose.hanche[1] + y, garde[2]], n = Math.hypot(...axe);
   return { ...pose, sabre: { garde: g, axe, tranchant: [0, 1, 0], devant: 0 }, mains: { ...pose.mains, g: g.map((v, i) => v - axe[i] / n * 13) } };
 }
+/** Buste penché : le fourreau s'écarte de la cuisse et son bout se relève, au lieu de s'enfoncer dans la jambe. */
+export const degager = (tronc) => { const k = Math.min(1, Math.max(0, (tronc - 6) / 30)); return { haut: 14 * k, cote: -10 * k, pente: -.3 * k }; };
 export const avecSabre = (etapes, prise) => etapes.map((e) => ({ ...e, poses: e.poses.map((p) => porter(p, prise)) }));
 
 export const enMain = { garde: [40, 2, -34], axe: [1, .3, .05] };
 export const pose = (garde, axe, tranchant, hanche, tronc, g, d, tete = 0) => ({ ...assis, hanche, tronc, tete, sabre: { garde, axe, tranchant, devant: 30 }, mains: { g, d } });
 export const presenter = pose([44, 88, -34], [.05, .02, -1], [-1, .3, 0], [-50, 52], 6, [44, 88, -22], [44, 88, 40]);
+/** Le sabre avance d'abord, jusqu'à ce que le bout du fourreau dégage la hanche ; ensuite seulement il tourne. */
+export const avancer = pose([112, 100, -36], [1, .2, -.05], [0, 1, 0], [-50, 52], 10, [33, 84, -32], [46, 87, -31]);
 export const deposer = pose([64, 10, -44], [0, 0, -1], [-1, 0, 0], [-46, 54], 55, [60, 14, -30], [60, 14, 34], -10);
 export const sabreAuSol = { garde: [64, 5, -44], axe: [0, 0, -1], tranchant: [-1, 0, 0], devant: 30 };
 
@@ -121,9 +125,9 @@ const JAMBES = {
 };
 /** Lame : position de la garde par rapport à la hanche, direction de la pointe, tranchant, main gauche. Dans les coupes, le bras droit est presque tendu. */
 const LAMES = {
-  chudan: [[64, 22, 0], [1, .35, 0], [.35, -1, 0]],
-  seigan: [[62, 18, 0], [1, .52, 0], [.52, -1, 0]],
-  gedan: [[56, 10, 0], [1, -.38, 0], [-.38, -1, 0]],
+  chudan: [[80, 24, 0], [1, .35, 0], [.35, -1, 0]],
+  seigan: [[76, 22, 0], [1, .52, 0], [.52, -1, 0]],
+  gedan: [[76, 8, 0], [1, -.38, 0], [-.38, -1, 0]],
   jodan: [[18, 158, 0], [-.85, .5, 0], [.5, .85, 0]],
   milieu: [[114, 112, 0], [.6, .8, 0], [.8, -.6, 0]],
   coupe: [[104, 30, 0], [1, 0, 0], [0, -1, 0]],
@@ -133,18 +137,19 @@ const LAMES = {
   kesaD: [[96, 16, 44], [0.95, -0.18, -0.04], [-0.25, -0.8, 0.5]],
   kesaG: [[88, 14, -32], [0.88, -0.36, -0.26], [-0.3, -0.8, -0.5]],
   tempeD: [[116, 84, 10], [.85, .5, .1], [.4, -.8, -.4]],
-  remonteBasG: [[44, 6, -24], [.3, -.7, -.65], [.6, .3, .6]],
+  remonteBasG: [[56, 6, -26], [.3, -.7, -.65], [.6, .3, .6]],
   remonte: [[106, 106, 42], [.55, .7, .45], [-.4, .6, .7]],
-  hasso: [[16, 92, 30], [-.15, 1, .1], [1, .15, 0]],
-  waki: [[14, 8, 20], [-.88, -.42, .15], [.4, -.59, .7]],
-  hodoku: [[36, -8, 26], [.55, -.8, .2], [-.8, -.55, 0]],
+  hasso: [[34, 98, 22], [-.15, 1, .1], [1, .15, 0]],
+  waki: [[14, 10, 26], [-.88, -.4, .36], [.4, -.59, .7]],
+  flanc: [[40, 6, 40], [-.2, -.6, .8], [.3, -.7, -.6]], // vers waki : la lame contourne la jambe droite
+  hodoku: [[56, -6, 28], [.55, -.8, .2], [-.8, -.55, 0]],
   estoc: [[110, 48, 0], [1, .04, 0], [0, -1, 0]],
-  estocRetenu: [[30, 26, 10], [1, .06, 0], [0, -1, 0]],
+  estocRetenu: [[82, 24, 6], [1, .06, 0], [0, -1, 0]],
   yokoG: [[80, 62, -62], [.25, 0, -1], [1, 0, .25]],
   yokoD: [[104, 62, 52], [0.75, 0, 0.66], [-0.66, 0, 0.75]],
-  bloc: [[62, 104, 22], [.5, .16, -.85], [.6, .7, .3]],
-  pare: [[44, 108, 14], [.55, .8, -.1], [.7, -.5, -.4]],
-  tour: [[60, 34, 18], [.9, -.1, .3], [0, -.6, .8]],
+  bloc: [[82, 112, -6], [.5, .16, -.85], [.28, .57, .77]],
+  pare: [[44, 108, 20], [.55, .8, -.1], [.01, -.41, .91]],
+  tour: [[86, 28, 20], [.9, -.1, .3], [0, -.6, .8]],
   // une seule main sur la poignée
   nuki: [[92, 88, 104], [0.97, -0.1, 0.2], [-0.2, 0, 0.97], "fourreau"], // main à hauteur de l'épaule droite, pointe un peu plus basse
   nukiBas: [[84, 12, 84], [0.9, -0.36, 0.04], [-0.1, -0.2, 0.95], "fourreau"],
@@ -191,8 +196,8 @@ const FOURREAU = {
 const unitaire = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); };
 /** Met la lame et le fourreau d'une pose dans une des positions de FOURREAU, sans toucher au corps ni à la main droite libre. */
 export function engager(p, cle) {
-  const { e, s, f, d, axe } = FOURREAU[cle], t = p.tronc * Math.PI / 180, sens = unitaire(s);
-  const garde = [p.hanche[0] + e[0] * Math.cos(t) + e[1] * Math.sin(t), p.hanche[1] + e[1] * Math.cos(t) - e[0] * Math.sin(t), e[2]];
+  const { e: e0, s, f, d, axe } = FOURREAU[cle], t = p.tronc * Math.PI / 180, ecart = degager(p.tronc), sens = unitaire([s[0], s[1] + ecart.pente, s[2]]);
+  const e = [e0[0], e0[1] + ecart.haut, e0[2] + ecart.cote], garde = [p.hanche[0] + e[0] * Math.cos(t) + e[1] * Math.sin(t), p.hanche[1] + e[1] * Math.cos(t) - e[0] * Math.sin(t), e[2]];
   const q = guider({ ...p, sabre: { garde, axe: sens, tranchant: f, vide: true }, lame: { garde, axe: axe ? unitaire(axe) : sens.map((v) => -v), tranchant: f, dedans: !axe, guide: 1, engage: axe ? 0 : 1, sortie: d, pose: axe ? 4 : 0 } });
   const libre = cle === "fourreau", sur = q.lame.garde.map((v, i) => v - q.lame.axe[i] * 12);
   return { ...q, prise: { d: [libre ? 0 : 1, 12], g: [0, 42] }, mains: { g: garde.map((v, i) => v - sens[i] * 13), d: libre ? p.mains.d : sur } };
@@ -208,7 +213,8 @@ export function K(j, l, o = {}) {
   const rel = ([x, y, z]) => [h[0] + x * Math.cos(t) + y * Math.sin(t), h[1] + y * Math.cos(t) - x * Math.sin(t), z];
   const uni = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); };
   const guide = FOURREAU[l], sorti = LAMES[l], biki = o.biki ?? (sorti?.[3] === "fourreau");
-  const entree = rel(biki ? [-6, 13, -34] : [36, 14, -15]), sens = uni(biki ? [1, .2, .42] : [1, .2, .28]);
+  const ecart = degager(tronc), libere = ([x, y, z]) => [x, y + ecart.haut, z + ecart.cote];
+  const entree = rel(libere(biki ? [-6, 13, -34] : [36, 14, -15])), sens = uni([1, .2 + ecart.pente, biki ? .42 : .28]);
   let garde, axe, fil, gauche;
   if (sorti) { [garde, axe, fil, gauche = "poignee"] = sorti; garde = rel(garde); axe = uni(axe); }
   else { garde = entree; axe = sens.map((v) => -v); fil = [0, 1, 0]; gauche = "fourreau"; }
