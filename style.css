@@ -113,10 +113,11 @@ svg { display: block; }
 .visuel .image { height: min(112vw, 56vh); overflow: hidden; background: #CBD6D3; }
 .image svg, .volume { display: block; width: 100%; height: 100%; }
 .volume { touch-action: pan-y; cursor: grab; }
-.texte { padding: 1.5rem var(--marge) 2.5rem; }
+.texte { container-type: inline-size; padding: 1.5rem var(--marge) 2.5rem; }
 .retour { display: flex; flex-wrap: wrap; gap: 0 1.25rem; color: var(--encre-2); }
 .retour a { font-weight: 700; }
-.fiche h1 { font-size: clamp(2.75rem, 13vw, 4.5rem); overflow-wrap: anywhere; margin-top: .25rem; }
+/* --l : lettres du mot le plus long, pour qu'il tienne toujours sur une ligne */
+.fiche h1 { font-size: min(4.5rem, 13vw, (100cqw - var(--cote, 0rem)) / var(--l) / .68); margin-top: .25rem; }
 .sens { margin-top: .35rem; font-size: 1.375rem; line-height: 1.35; }
 .ecoute { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1.25rem 0; }
 .etat { flex-basis: 100%; font-size: .9375rem; }
@@ -214,18 +215,24 @@ svg { display: block; }
   .barre { padding: 1.1rem 2rem 1.25rem; }
   .commandes .vues { right: 2rem; }
   .legende { min-height: 3.4em; }
-  .texte { padding: 3rem var(--marge) 4rem clamp(2rem, 4vw, 4rem); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-content: start; }
-  .texte > * { grid-column: 1; }
-  .texte > .kanji { grid-column: 2; grid-row: 1 / span 6; margin: 0; max-width: 17rem; }
-  .kanji b { font-size: min(8.5rem, 34rem / var(--n)); }
-  .kanji span { max-width: 7rem; }
-  .suite { grid-column: 1 / -1; max-width: 40rem; }
+  .texte { padding: 3rem var(--marge) 4rem clamp(2rem, 4vw, 4rem); }
+  .suite { max-width: 40rem; }
   .alpha { max-width: 80rem; }
   .groupe { grid-template-columns: 6rem 1fr; }
   .groupe h2 { font-size: 4rem; }
   .groupe a { grid-template-columns: 14rem 11rem 1fr; }
   .groupe .def { grid-column: auto; font-size: 1.0625rem; }
 }
+/* Les grands kanji passent à droite du texte quand la place suffit */
+@media (min-width: 75rem) {
+  .texte { --cote: 20rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-content: start; }
+  .texte > * { grid-column: 1; }
+  .texte > .kanji { grid-column: 2; grid-row: 1 / span 6; margin: 0; max-width: 17rem; }
+  .kanji b { font-size: min(8.5rem, 34rem / var(--n)); }
+  .kanji span { max-width: 7rem; }
+  .suite { grid-column: 1 / -1; }
+}
+
 /* Animations : seul le départ est défini, l'arrivée est le dessin lui-même. Jouées une fois. */
 .anime .a-pose { animation: pose 1.4s .3s ease-out both; }
 .anime .a-lever { animation: lever 2.4s .2s cubic-bezier(.2, .7, .3, 1) both; }

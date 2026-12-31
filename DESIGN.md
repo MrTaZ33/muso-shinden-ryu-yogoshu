@@ -41,6 +41,7 @@ Fixes dans les deux thèmes : nuit `#14263F`, indigo `#1F3A5F`, vermillon `#C22F
 - **Zen Kaku Gothic New 400 et 700** : le reste. Pas d'autre graisse, pas d'autre police.
 - Corps à 1,0625 rem, interligne 1,6. Texte secondaire à 0,9375 rem, jamais plus petit.
 - Une définition ne dépasse pas 34 rem de large.
+- Le nom d'un mot ne se coupe jamais : sa taille s'ajuste au mot le plus long (`--l`).
 - Titres en casse de phrase. Pas de mot isolé en couleur ou en italique, pas de capitales espacées.
 
 ## Japonais
@@ -53,7 +54,7 @@ Fixes dans les deux thèmes : nuit `#14263F`, indigo `#1F3A5F`, vermillon `#C22F
 
 ## Mise en page
 
-- Mobile d'abord. Points de rupture : 40 rem (plus de colonnes), 60 rem (navigation en haut, fiche en deux parties).
+- Mobile d'abord. Points de rupture : 40 rem (plus de colonnes), 60 rem (navigation en haut, fiche en deux parties), 75 rem (grands kanji à droite du texte).
 - Marge latérale unique : `--marge`.
 - Navigation à deux entrées, Rubriques et De A à Z : en bas sur mobile, en haut sur grand écran.
 - Zone tactile d'au moins 2,75 rem.

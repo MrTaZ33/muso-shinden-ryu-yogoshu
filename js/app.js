@@ -112,7 +112,7 @@ function fiche(id) {
       </div>
       <div class="texte">
         <p class="retour"><a href="${adresse(mot.rubrique)}">${mot.rubrique}</a>${numero ? `<span>${serie || "Kata"} ${numero}</span>` : ""}</p>
-        <h1 tabindex="-1">${mot.romaji}</h1>
+        <h1 tabindex="-1" style="--l:${Math.max(...mot.romaji.split(/[ -]/).map((m) => m.length))}">${mot.romaji}</h1>
         <p class="sens">${mot.sens}</p>
         <div class="ecoute"><button class="bouton" type="button" data-ecouter>Écouter</button><span>Se dit « ${mot.dire} »</span><p class="etat" role="status"></p></div>
         <p class="definition">${definition}</p>
