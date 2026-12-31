@@ -4,7 +4,7 @@ import * as P from "./poses.js";
 import { SABRE } from "./gestes-sabre.js";
 import { KATAS } from "./gestes-katas.js";
 
-const { T, mise, avecSabre, porter, enMain, presenter, deposer, sabreAuSol, mainsPosees, assisCoudes, zareiGauche, zareiDeux, zareiSalut, debout, salutDebout, ouvert, cherche, panGauche, panDroit, genouGauche, tateDescente, tateAssis, fente, descente, orteils, deuxGenoux, jointes, decaler, pas } = P;
+const { T, mise, avecSabre, porter, enMain, avancer, presenter, deposer, sabreAuSol, mainsPosees, assisCoudes, zareiGauche, zareiDeux, zareiSalut, debout, salutDebout, ouvert, cherche, panGauche, panDroit, genouGauche, tateDescente, tateAssis, fente, descente, orteils, deuxGenoux, jointes, decaler, pas } = P;
 
 const T2 = { seiza: "En seiza, dos droit.", debout: "Debout, talons joints, dos droit." };
 /** Clé : page du mot. `cle` : pose montrée dans la vignette du glossaire. */
@@ -13,7 +13,7 @@ export const GESTES = {
     cle: porter(mainsPosees),
     versions: [
       { nom: "Sabre à la ceinture", etapes: [...avecSabre(mise), { texte: "Genoux écartés de deux poings, main droite à plat sur la cuisse, main gauche au fourreau.", poses: [porter(mainsPosees)] }] },
-      { nom: "Sabre en main", etapes: [...avecSabre(mise, enMain), { texte: "Le sabre passe devant soi, tenu à deux mains.", poses: [presenter] }, { texte: "On le pose au sol en travers, devant les genoux.", poses: [deposer] }, { texte: T.mains, poses: [{ ...mainsPosees, sabre: sabreAuSol }] }] },
+      { nom: "Sabre en main", etapes: [...avecSabre(mise, enMain), { texte: "Le sabre avance le long de la cuisse, puis passe devant soi, tenu à deux mains.", poses: [avancer, presenter] }, { texte: "On le pose au sol en travers, devant les genoux.", poses: [deposer] }, { texte: T.mains, poses: [{ ...mainsPosees, sabre: sabreAuSol }] }] },
       { nom: "Sans sabre", etapes: [...mise, { texte: T.mains, poses: [mainsPosees] }] },
     ],
   },

@@ -265,7 +265,7 @@ export const KATAS = {
   somakuri: moment(K("D", "kesaD"), [
     e("Un seul adversaire, qui recule sans cesse.", K("debout", "saisie", { x: -100 })),
     e("La lame sort et coupe en avançant.", K("G", "tire", { x: -80 }), K("G", "jodan", { x: -70 }), K("D", "tempeD", { x: -50, ...v })),
-    e("Les coupes s’enchaînent, d’un côté puis de l’autre, à chaque pas.", K("D", "hautD", { x: -20 }), K("D", "kesaG", { x: -20, ...v }), K("D", "hautG", { x: 10 }), K("D", "kesaD", { x: 10, ...v }), K("D", "yokoG", { x: 40 }), K("D", "yokoD", { x: 40, ...v })),
+    e("Les coupes s’enchaînent, d’un côté puis de l’autre, à chaque pas.", K("D", "hautD", { x: -20 }), K("D", "kesaG", { x: -20, ...v }), K("D", "chudan", { x: 0 }), K("D", "hautG", { x: 10 }), K("D", "milieu", { x: 10, ...v }), K("D", "kesaD", { x: 10, ...v }), K("D", "yokoG", { x: 40 }), K("D", "yokoD", { x: 40, ...v })),
     e("Dernière coupe, à la verticale.", ...verticale("D", { x: 70 })),
   ], .82),
   sodome: moment(K("D", "nukiKesa"), [

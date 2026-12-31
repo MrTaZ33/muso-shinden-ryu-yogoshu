@@ -26,19 +26,28 @@ export function poignet(s, c, inverse = false) {
   const f = unite(moins(s[c].main, s[c].coude)), d = inverse ? s.lame.dir.map((v) => -v) : s.lame.dir, t = s.lame.tranchant, deg = (r) => r / RAD;
   return [deg(Math.asin(Math.max(-1, Math.min(1, scalaire(f, vectoriel(d, t)))))), deg(Math.atan2(scalaire(f, t), scalaire(f, d)))];
 }
+/** De combien un bras entre dans le buste, de 0 (dehors) à 1 (au centre). */
+export function dansLeBuste(s, c) {
+  let pire = 0;
+  for (const [a, b] of [[s[c].epaule, s[c].coude], [s[c].coude, s[c].main]]) for (const k of [.4, .7, 1]) {
+    const v = moins(plus(a, moins(b, a), k), s.hanche), haut = unite(moins(s.cou, s.hanche)), y = scalaire(v, haut);
+    if (y > 4 && y < 80) pire = Math.max(pire, 1 - Math.hypot((v[0] - haut[0] * y) / 24, v[2] / 29));
+  }
+  return pire;
+}
 /** Coudes orientés pour que l'avant-bras suive la lame : le poignet reste droit, sans écarter les coudes plus que nécessaire. */
 export function accorder(p) {
   if (!p.lame || !p.prise) return p;
-  const base = p.coudes ?? [-1, -.5, .6], bras = {}, droit = { ...p, cap: 0, x: 0, z: 0 };
+  const base = p.coudes ?? [-1, -.5, .6], bras = {}, droit = { ...p, cap: 0, x: 0, z: 0, brut: true };
   for (const [c, signe] of [["g", -1], ["d", 1]]) {
     if (p.prise[c][0] < .5 || p.prise[c][1] < 0) continue;
     const s = squelette({ ...droit, bras: undefined }), axe = unite(moins(s[c].main, s[c].epaule)), b = [base[0], base[1], base[2] * signe];
     const bas = unite(plus(b, axe, -scalaire(b, axe))), cote = vectoriel(axe, bas);
     let mieux = Infinity;
-    for (let a = -90; a <= 90; a += 10) {
+    for (let a = -110; a <= 110; a += 10) {
       const vers = plus(bas.map((v) => v * Math.cos(a * RAD)), cote, Math.sin(a * RAD));
-      const [pli, incl] = poignet(squelette({ ...droit, bras: { [c]: vers } }), c, p.inverse && c === "d");
-      const cout = (Math.max(0, Math.abs(pli) - 20) / 10) ** 2 + (Math.max(0, incl - 95, -15 - incl) / 10) ** 2 + (a / 35) ** 2;
+      const essai = squelette({ ...droit, bras: { [c]: vers } }), [pli, incl] = poignet(essai, c, p.inverse && c === "d");
+      const cout = (Math.max(0, Math.abs(pli) - 20) / 10) ** 2 + (Math.max(0, incl - 95, -15 - incl) / 10) ** 2 + (a / 35) ** 2 + (dansLeBuste(essai, c) * 11) ** 2;
       if (cout < mieux) { mieux = cout; bras[c] = vers; }
     }
   }
@@ -87,6 +96,14 @@ export function guider(p) {
   const fil = droit(engage > .999 ? p.sabre.tranchant : p.lame.tranchant, axe);
   return { ...p, lame: { ...p.lame, axe, tranchant: fil, garde: plus(plus(p.sabre.garde, axe, -d), fil, COURBE * d * d + pose) } };
 }
+/** Une main libre contourne le buste, un coude s'en écarte : aucun bras ne passe au travers pendant un mouvement. */
+function contourner(main, hanche, haut, avant, force) {
+  const v = moins(main, hanche), y = scalaire(v, haut), x = scalaire(v, avant), r = Math.hypot(x / 25, v[2] / 31);
+  const k = (1 - r) * Math.min(1, Math.max(0, y / 12), Math.max(0, (92 - y) / 12)) * Math.min(1, (1 - force) * 2);
+  if (r >= 1 || k <= 0) return main;
+  const n = Math.max(r, .05);
+  return plus(plus(main, avant, x / n * k), [0, 0, 1], v[2] / n * k);
+}
 function articuler(p) {
   p = guider(p);
   const t = p.tronc * RAD, haut = [Math.sin(t), Math.cos(t), 0], avant = [Math.cos(t), -Math.sin(t), 0];
@@ -99,7 +116,14 @@ function articuler(p) {
     const jambe = articulation(h, [cx, Math.max(cy, 25 * Math.sin(j.pied * RAD) + 6), cz], CUISSE, TIBIA, j.vers ?? [1, -.15, signe * p.ouverture]);
     const cheville = jambe.bout, a = j.pied * RAD, o = j.orteils * RAD, rentre = [0, 0, -signe * 5];
     const plante = plus(plus(cheville, [Math.cos(a), -Math.sin(a), 0], 25), rentre);
-    const epaule = local(0, TRONC - 6, signe * 23), bras = articulation(epaule, cible(p, c), BRAS, AVANT_BRAS, p.bras?.[c] ?? coudes(signe));
+    const epaule = local(0, TRONC - 6, signe * 23), but = contourner(cible(p, c), hanche, haut, avant, p.prise?.[c][0] ?? 1);
+    let vers = unite(p.bras?.[c] ?? coudes(signe)), bras = articulation(epaule, but, BRAS, AVANT_BRAS, vers);
+    for (let i = 0; i < 4 && !p.brut; i++) {
+      const dedans = dansLeBuste({ hanche, cou: s.cou, [c]: { epaule, coude: bras.pli, main: bras.bout } }, c);
+      if (dedans < .12) break;
+      vers = unite(plus(vers, [0, 0, signe], (dedans - .12) * 2.2));
+      bras = articulation(epaule, but, BRAS, AVANT_BRAS, vers);
+    }
     s[c] = { hanche: h, genou: jambe.pli, cheville, talon: plus(cheville, [Math.cos(a) * -7 - Math.sin(a) * 3, Math.sin(a) * 7 - 3 * Math.abs(Math.cos(a)), 0]), plante, orteils: plus(plante, [Math.cos(o), -Math.sin(o), 0], 11), epaule, coude: bras.pli, main: bras.bout, pan: j.pan ?? 0 };
   }
   for (const objet of ["sabre", "lame"]) if (p[objet]) {
